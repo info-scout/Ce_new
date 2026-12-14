@@ -21,6 +21,7 @@ CXXFLAGS      := -std=c++20 -includecstdint -felide-constructors -Wno-psabi \
                  -fcheck-new -Wall -Wextra -fno-builtin -fno-common \
                  -ffunction-sections -fdata-sections -ffreestanding \
                  -fsingle-precision-constant -ffast-math -O3 -DNDEBUG \
+                 -DFMT_HEADER_ONLY \
                  -mcpu=cortex-m7 -mthumb -mfloat-abi=hard -mfpu=fpv5-sp-d16 \
                  -mfp16-format=ieee -mword-relocations \
                  -DPRODUCT=WAVE -DPRODUCT_WAVE \
