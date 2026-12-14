@@ -1,0 +1,1027 @@
+// XbuzzVoice.cpp — XBUZZ v5, PolySynth SDK 1.0.0 (Tracker CE)
+
+
+
+#include "XbuzzDsp.h"
+#include "PolySynth/sdk/SynthVoiceSDK.h"
+#include "psyn/psyn_cpp_bridge.h"
+
+#include <cstring>
+#include <optional>
+#include <span>
+#include <vector>
+
+namespace polysynth {
+namespace {
+
+// ─── Formatters ─────────────────────────────────────────────────────────────
+
+static auto asymFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
+    return fmt::format("{:+.0f}%", v * 100.0f);
+};
+
+static auto onFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
+    return std::lround(v) > 0 ? "On" : "Off";
+};
+
+static auto octFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
+    return std::lround(v) > 0 ? "\u22122" : "\u22121";
+};
+
+static auto serParFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
+    if (v < 0.01f) return "Serial";
+    if (v > 0.99f) return "Parallel";
+    return fmt::format("S/P {:.0f}", v * 100.0f);
+};
+
+static auto modeFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
+    static const char* names[] = {
+        "Xfade","Fold","Anlg","Digi","XOR",
+        "Cmp","Add","Sub","AM","Het",
+        "Ring","Wf","Abs","S&H","Min","AND","OR"
+    };
+    int i = std::clamp((int)std::lround(v), 0, 16);
+    return names[i];
+};
+
+static auto drvFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
+    static const char* names[] = {
+        "Soft","Asym","Fold","Tanh","Sag","A/B",
+        "Clip","Dio","Fuzz","Rect","Sin",
+        "Exc","Plat","Dia","Bit","Red"
+    };
+    int i = std::clamp((int)std::lround(v), 0, 15);
+    return names[i];
+};
+
+static auto shpFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
+    static const char* names[] = {
+        "Tanh","Fold","Clip","Morph",
+        "Soft","Sin","Plat","Dia","Exc","Fuzz","Dio"
+    };
+    int i = std::clamp((int)std::lround(v), 0, 10);
+    return names[i];
+};
+
+static auto normFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
+    static const char* names[] = {
+        "Off","\u221aQ","1/Q","log","lin","drv"
+    };
+    int i = std::clamp((int)std::lround(v), 0, 5);
+    return names[i];
+};
+
+static auto detuneFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
+    return fmt::format("{:+.0f} c", v);
+};
+
+static auto slopeFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
+    static const char* names[] = { "1-pole","2-pole","3-pole" };
+    int i = std::clamp((int)std::lround(v), 0, 2);
+    return names[i];
+};
+
+static auto f3ResFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
+    if (std::abs(v) < 0.01f) return "Off";
+    return fmt::format("{:+.1f} dB", v * 12.0f);
+};
+
+static auto modDstFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
+    int i = std::clamp((int)std::lround(v), 0, xbuzz::NUM_PARAMS - 1);
+    return xbuzz::kNames[i];
+};
+
+static auto modSrcFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
+    int i = std::clamp((int)std::lround(v), 0, 22);
+    return xbuzz::kSrcNames[i];
+};
+
+static auto lfoDstFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
+    int i = std::clamp((int)std::lround(v), 0, xbuzz::NUM_PARAMS);
+    if (i == 0) return "None";
+    return xbuzz::kNames[i - 1];
+};
+
+static auto f1ModeFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
+    if (v > 0.5f) return "LP";
+    if (v < -0.5f) return "HP";
+    return fmt::format("{:+.0f}%", v * 100.0f);
+};
+
+static auto clkDivFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
+    float ratio = xbuzz::fastPow2(v);
+    if (std::abs(ratio - std::round(ratio)) < 0.01f)
+        return fmt::format("1/{}", (int)std::lround(ratio));
+    return fmt::format("1/{:.2f}", ratio);
+};
+
+static auto lfoWaveFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
+    static const char* names[] = { "Sine","Tri","Saw","Sq" };
+    int i = std::clamp((int)std::lround(v), 0, 3);
+    return names[i];
+};
+
+// ─── Voice Class ────────────────────────────────────────────────────────────
+
+class XzVoice : public sdk::CustomSynthVoice<XzVoice, xbuzz::XzParam> {
+public:
+    xbuzz::Xbuzz dsp;
+
+    XzVoice() = default;
+
+    bool isActive() final { return dsp.isActive(); }
+
+    void onNoteOn(const InstrumentVoiceContext&, note_t note,
+                  float velocity, bool) final
+    {
+        dsp.noteOn(static_cast<float>(note), velocity);
+    }
+
+    void onNoteOff(const InstrumentVoiceContext&, note_t) final
+    {
+        dsp.noteOff();
+    }
+
+    void renderVoiceAudio(const InstrumentVoiceContext&,
+                          std::optional<AudioBufferStereoRef>,
+                          AudioBufferStereoRef outputBuffer,
+                          std::span<AudioBufferRef>) final
+    {
+        auto frames = static_cast<unsigned>(outputBuffer[0].size());
+        dsp.render(outputBuffer[0].data(), frames,
+                   pitchBendSemitones, sdk::kSampleRate);
+        if (outputBuffer.size() > 1)
+            std::memcpy(outputBuffer[1].data(), outputBuffer[0].data(),
+                        frames * sizeof(float));
+    }
+
+    static void createMetadata(const Patch&, Patch::Metadata&);
+};
+
+// ─── Param Setter Macro ─────────────────────────────────────────────────────
+
+#define S(P) [](XzVoice& v, Patch::optional_paramvalue_t x) { \
+    if (x) v.dsp.set(static_cast<int>(P), *x); }   
+    // ─── createMetadata ─────────────────────────────────────────────────────────
+
+void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
+{
+    metadata.instrumentTypeId = static_cast<int>(InstrumentTypeId::kXbuzzSynth);
+    metadata.outputChannels = Patch::Metadata::OutputChannels::kMono;
+    metadata.params.resize(xbuzz::NUM_PARAMS);
+    if (paramHandlers.empty())
+        paramHandlers.resize(xbuzz::NUM_PARAMS);
+
+    sdk::ParamHelper<XzVoice> helper(metadata, paramHandlers);
+    auto& H = helper;
+    auto pct = sdk::createPercentFormatter();
+    auto time = sdk::createTimeFormatter();
+    auto freq = sdk::createFrequencyFormatter();
+    auto semitones = sdk::createSemitoneFormatter();
+
+    using P = xbuzz::XzParam;
+
+    // ── Section A: Osc1 (0–7) ──
+    H.addParam((int)P::kO1Shape,
+        Patch::Metadata::Param{
+            .displayName = "Shape", .defaultValue = 0.66f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kO1Shape));
+    H.addParam((int)P::kO1Asym,
+        Patch::Metadata::Param{
+            .displayName = "Asym", .defaultValue = 0.f,
+            .minValue = -1.f, .maxValue = 1.f,
+            .valueFormatter = asymFmt },
+        S(P::kO1Asym));
+    H.addParam((int)P::kO1Vol,
+        Patch::Metadata::Param{
+            .displayName = "Vol 1", .defaultValue = 1.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kO1Vol));
+    H.addParam((int)P::kO1ShpT,
+        Patch::Metadata::Param{
+            .displayName = "Shp T", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 10.f,
+            .isEnum = true, .valueFormatter = shpFmt },
+        S(P::kO1ShpT));
+    H.addParam((int)P::kO1ShpAmt,
+        Patch::Metadata::Param{
+            .displayName = "Shp Amt", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kO1ShpAmt));
+    H.addParam((int)P::kO1PdSrc,
+        Patch::Metadata::Param{
+            .displayName = "PD Src", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 22.f,
+            .isEnum = true, .valueFormatter = modSrcFmt },
+        S(P::kO1PdSrc));
+    H.addParam((int)P::kO1PdAmt,
+        Patch::Metadata::Param{
+            .displayName = "PD Amt", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kO1PdAmt));
+    H.addParam((int)P::kO1PdAsym,
+        Patch::Metadata::Param{
+            .displayName = "PD Asym", .defaultValue = 0.f,
+            .minValue = -1.f, .maxValue = 1.f,
+            .valueFormatter = asymFmt },
+        S(P::kO1PdAsym));
+
+    // ── Section B: Osc2 (8–15) ──
+    H.addParam((int)P::kO2Shape,
+        Patch::Metadata::Param{
+            .displayName = "Shape", .defaultValue = 0.66f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kO2Shape));
+    H.addParam((int)P::kO2Asym,
+        Patch::Metadata::Param{
+            .displayName = "Asym", .defaultValue = 0.f,
+            .minValue = -1.f, .maxValue = 1.f,
+            .valueFormatter = asymFmt },
+        S(P::kO2Asym));
+    H.addParam((int)P::kO2Vol,
+        Patch::Metadata::Param{
+            .displayName = "Vol 2", .defaultValue = 1.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kO2Vol));
+    H.addParam((int)P::kO2ShpT,
+        Patch::Metadata::Param{
+            .displayName = "Shp T", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 10.f,
+            .isEnum = true, .valueFormatter = shpFmt },
+        S(P::kO2ShpT));
+    H.addParam((int)P::kO2ShpAmt,
+        Patch::Metadata::Param{
+            .displayName = "Shp Amt", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kO2ShpAmt));
+    H.addParam((int)P::kO2PdSrc,
+        Patch::Metadata::Param{
+            .displayName = "PD Src", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 22.f,
+            .isEnum = true, .valueFormatter = modSrcFmt },
+        S(P::kO2PdSrc));
+    H.addParam((int)P::kO2PdAmt,
+        Patch::Metadata::Param{
+            .displayName = "PD Amt", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kO2PdAmt));
+    H.addParam((int)P::kO2PdAsym,
+        Patch::Metadata::Param{
+            .displayName = "PD Asym", .defaultValue = 0.f,
+            .minValue = -1.f, .maxValue = 1.f,
+            .valueFormatter = asymFmt },
+        S(P::kO2PdAsym));
+
+    // ── Section C: Sub (16–24) ──
+    H.addParam((int)P::kSubVol,
+        Patch::Metadata::Param{
+            .displayName = "Vol", .defaultValue = 0.5f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kSubVol));
+    H.addParam((int)P::kSubShape,
+        Patch::Metadata::Param{
+            .displayName = "Shape", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kSubShape));
+    H.addParam((int)P::kSubOct,
+        Patch::Metadata::Param{
+            .displayName = "Oct", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .isEnum = true, .valueFormatter = octFmt },
+        S(P::kSubOct));
+    H.addParam((int)P::kSubAsym,
+        Patch::Metadata::Param{
+            .displayName = "Asym", .defaultValue = 0.f,
+            .minValue = -1.f, .maxValue = 1.f,
+            .valueFormatter = asymFmt },
+        S(P::kSubAsym));
+    H.addParam((int)P::kSubShpAmt,
+        Patch::Metadata::Param{
+            .displayName = "Shp Amt", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kSubShpAmt));
+    H.addParam((int)P::kSubPdSrc,
+        Patch::Metadata::Param{
+            .displayName = "PD Src", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 22.f,
+            .isEnum = true, .valueFormatter = modSrcFmt },
+        S(P::kSubPdSrc));
+    H.addParam((int)P::kSubPdAmt,
+        Patch::Metadata::Param{
+            .displayName = "PD Amt", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kSubPdAmt));
+    H.addParam((int)P::kSubPdAsym,
+        Patch::Metadata::Param{
+            .displayName = "PD Asym", .defaultValue = 0.f,
+            .minValue = -1.f, .maxValue = 1.f,
+            .valueFormatter = asymFmt },
+        S(P::kSubPdAsym));
+    H.addParam((int)P::kSubLPFq,
+        Patch::Metadata::Param{
+            .displayName = "LP Fq", .defaultValue = 2000.f,
+            .minValue = 40.f, .maxValue = 2000.f,
+            .editCurve = Patch::Metadata::Param::Curve::kExponential,
+            .valueFormatter = freq },
+        S(P::kSubLPFq));
+
+    // ── Section D: Xmod (25–29) ──
+    H.addParam((int)P::kMode,
+        Patch::Metadata::Param{
+            .displayName = "Mode", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 16.f,
+            .isEnum = true, .valueFormatter = modeFmt },
+        S(P::kMode));
+    H.addParam((int)P::kColor,
+        Patch::Metadata::Param{
+            .displayName = "Color", .defaultValue = 0.5f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kColor));
+    H.addParam((int)P::kInterval,
+        Patch::Metadata::Param{
+            .displayName = "Intvl", .defaultValue = 12.f,
+            .minValue = -24.f, .maxValue = 24.f,
+            .valueFormatter = semitones },
+        S(P::kInterval));
+    H.addParam((int)P::kSync,
+        Patch::Metadata::Param{
+            .displayName = "Sync", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kSync));
+    H.addParam((int)P::kDetune,
+        Patch::Metadata::Param{
+            .displayName = "Detune", .defaultValue = 0.f,
+            .minValue = -50.f, .maxValue = 50.f,
+            .valueFormatter = detuneFmt },
+        S(P::kDetune));
+
+    // ── Section E: FM (30–37) ──
+    H.addParam((int)P::kFmSrc,
+        Patch::Metadata::Param{
+            .displayName = "Src", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 22.f,
+            .isEnum = true, .valueFormatter = modSrcFmt },
+        S(P::kFmSrc));
+    H.addParam((int)P::kFmIntvl,
+        Patch::Metadata::Param{
+            .displayName = "Intvl", .defaultValue = 0.f,
+            .minValue = -24.f, .maxValue = 24.f,
+            .valueFormatter = semitones },
+        S(P::kFmIntvl));
+    H.addParam((int)P::kFmIdx,
+        Patch::Metadata::Param{
+            .displayName = "Idx", .defaultValue = 0.f,
+            .minValue = -1.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kFmIdx));
+    H.addParam((int)P::kFmFb,
+        Patch::Metadata::Param{
+            .displayName = "Fb", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 0.8f,
+            .valueFormatter = pct },
+        S(P::kFmFb));
+    H.addParam((int)P::kFmAtk,
+        Patch::Metadata::Param{
+            .displayName = "Atk", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 0.1f,
+            .editCurve = Patch::Metadata::Param::Curve::kExponential,
+            .valueFormatter = time },
+        S(P::kFmAtk));
+    H.addParam((int)P::kFmDec,
+        Patch::Metadata::Param{
+            .displayName = "Dec", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 4.f,
+            .editCurve = Patch::Metadata::Param::Curve::kExponential,
+            .valueFormatter = time },
+        S(P::kFmDec));
+    H.addParam((int)P::kFmSus,
+        Patch::Metadata::Param{
+            .displayName = "Sus", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kFmSus));
+    H.addParam((int)P::kFmRel,
+        Patch::Metadata::Param{
+            .displayName = "Rel", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 4.f,
+            .editCurve = Patch::Metadata::Param::Curve::kExponential,
+            .valueFormatter = time },
+        S(P::kFmRel));
+
+    // ── Section F: Drive (38–44) ──
+    H.addParam((int)P::kDrive,
+        Patch::Metadata::Param{
+            .displayName = "Drive", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kDrive));
+    H.addParam((int)P::kDrvType,
+        Patch::Metadata::Param{
+            .displayName = "Type", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 15.f,
+            .isEnum = true, .valueFormatter = drvFmt },
+        S(P::kDrvType));
+    H.addParam((int)P::kDrvMixA,
+        Patch::Metadata::Param{
+            .displayName = "Mix A", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 15.f,
+            .isEnum = true, .valueFormatter = drvFmt },
+        S(P::kDrvMixA));
+    H.addParam((int)P::kDrvMixB,
+        Patch::Metadata::Param{
+            .displayName = "Mix B", .defaultValue = 3.f,
+            .minValue = 0.f, .maxValue = 15.f,
+            .isEnum = true, .valueFormatter = drvFmt },
+        S(P::kDrvMixB));
+    H.addParam((int)P::kDrvMix,
+        Patch::Metadata::Param{
+            .displayName = "Mix", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kDrvMix));
+    H.addParam((int)P::kCutPre,
+        Patch::Metadata::Param{
+            .displayName = "Cut>Pre", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kCutPre));
+    H.addParam((int)P::kVelDrv,
+        Patch::Metadata::Param{
+            .displayName = "Vel>Drv", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kVelDrv));
+
+    // ── Section G: Post (45–46) ──
+    H.addParam((int)P::kPostDrv,
+        Patch::Metadata::Param{
+            .displayName = "Post", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kPostDrv));
+    H.addParam((int)P::kPostType,
+        Patch::Metadata::Param{
+            .displayName = "Post T", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 15.f,
+            .isEnum = true, .valueFormatter = drvFmt },
+        S(P::kPostType));
+
+    // ── Section H: F1 (47–54) ──
+    H.addParam((int)P::kF1On,
+        Patch::Metadata::Param{
+            .displayName = "On", .defaultValue = 1.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .isEnum = true, .valueFormatter = onFmt },
+        S(P::kF1On));
+    H.addParam((int)P::kF1Freq,
+        Patch::Metadata::Param{
+            .displayName = "Freq", .defaultValue = 3000.f,
+            .minValue = 40.f, .maxValue = 3000.f,
+            .editCurve = Patch::Metadata::Param::Curve::kExponential,
+            .valueFormatter = freq },
+        S(P::kF1Freq));
+    H.addParam((int)P::kF1Width,
+        Patch::Metadata::Param{
+            .displayName = "Width", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kF1Width));
+    H.addParam((int)P::kF1Mode,
+        Patch::Metadata::Param{
+            .displayName = "Mode", .defaultValue = 1.f,
+            .minValue = -1.f, .maxValue = 1.f,
+            .valueFormatter = f1ModeFmt },
+        S(P::kF1Mode));
+    H.addParam((int)P::kF1Slope,
+        Patch::Metadata::Param{
+            .displayName = "Slope", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 2.f,
+            .isEnum = true, .valueFormatter = slopeFmt },
+        S(P::kF1Slope));
+    H.addParam((int)P::kF1Band,
+        Patch::Metadata::Param{
+            .displayName = "+Band", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kF1Band));
+    H.addParam((int)P::kF1Ring,
+        Patch::Metadata::Param{
+            .displayName = "Ring", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kF1Ring));
+    H.addParam((int)P::kF1Drv,
+        Patch::Metadata::Param{
+            .displayName = "Drv", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kF1Drv));
+
+    // ── Section I: F2 (55–63) ──
+    H.addParam((int)P::kF2On,
+        Patch::Metadata::Param{
+            .displayName = "On", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .isEnum = true, .valueFormatter = onFmt },
+        S(P::kF2On));
+    H.addParam((int)P::kF2SerPar,
+        Patch::Metadata::Param{
+            .displayName = "Ser/Par", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = serParFmt },
+        S(P::kF2SerPar));
+    H.addParam((int)P::kF2Freq,
+        Patch::Metadata::Param{
+            .displayName = "Freq", .defaultValue = 3000.f,
+            .minValue = 40.f, .maxValue = 3000.f,
+            .editCurve = Patch::Metadata::Param::Curve::kExponential,
+            .valueFormatter = freq },
+        S(P::kF2Freq));
+    H.addParam((int)P::kF2Width,
+        Patch::Metadata::Param{
+            .displayName = "Width", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kF2Width));
+    H.addParam((int)P::kF2Mode,
+        Patch::Metadata::Param{
+            .displayName = "Mode", .defaultValue = 1.f,
+            .minValue = -1.f, .maxValue = 1.f,
+            .valueFormatter = f1ModeFmt },
+        S(P::kF2Mode));
+    H.addParam((int)P::kF2Slope,
+        Patch::Metadata::Param{
+            .displayName = "Slope", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 2.f,
+            .isEnum = true, .valueFormatter = slopeFmt },
+        S(P::kF2Slope));
+    H.addParam((int)P::kF2Band,
+        Patch::Metadata::Param{
+            .displayName = "+Band", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kF2Band));
+    H.addParam((int)P::kF2Ring,
+        Patch::Metadata::Param{
+            .displayName = "Ring", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kF2Ring));
+    H.addParam((int)P::kF2Drv,
+        Patch::Metadata::Param{
+            .displayName = "Drv", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kF2Drv));
+
+    // ── Section J: Amp (64–70) ──
+    H.addParam((int)P::kAtk,
+        Patch::Metadata::Param{
+            .displayName = "Atk", .defaultValue = 0.001f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .editCurve = Patch::Metadata::Param::Curve::kExponential,
+            .valueFormatter = time },
+        S(P::kAtk));
+    H.addParam((int)P::kDec,
+        Patch::Metadata::Param{
+            .displayName = "Dec", .defaultValue = 0.3f,
+            .minValue = 0.f, .maxValue = 4.f,
+            .editCurve = Patch::Metadata::Param::Curve::kExponential,
+            .valueFormatter = time },
+        S(P::kDec));
+    H.addParam((int)P::kSus,
+        Patch::Metadata::Param{
+            .displayName = "Sus", .defaultValue = 0.7f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kSus));
+    H.addParam((int)P::kRel,
+        Patch::Metadata::Param{
+            .displayName = "Rel", .defaultValue = 0.1f,
+            .minValue = 0.01f, .maxValue = 2.f,
+            .editCurve = Patch::Metadata::Param::Curve::kExponential,
+            .valueFormatter = time },
+        S(P::kRel));
+    H.addParam((int)P::kVol,
+        Patch::Metadata::Param{
+            .displayName = "Vol", .defaultValue = 1.f,
+            .minValue = 0.f, .maxValue = 2.f,
+            .macroOperation = Patch::Metadata::Param::MacroOperation::kMult,
+            .valueFormatter = pct },
+        S(P::kVol));
+    H.addParam((int)P::kNorm,
+        Patch::Metadata::Param{
+            .displayName = "Norm", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 5.f,
+            .isEnum = true, .valueFormatter = normFmt },
+        S(P::kNorm));
+    H.addParam((int)P::kGlide,
+        Patch::Metadata::Param{
+            .displayName = "Glide", .defaultValue = 0.03f,
+            .minValue = 0.f, .maxValue = 0.5f,
+            .editCurve = Patch::Metadata::Param::Curve::kExponential,
+            .valueFormatter = time },
+        S(P::kGlide));
+
+    // ── Section K: Mixer (71–74) ──
+    H.addParam((int)P::kMixDry,
+        Patch::Metadata::Param{
+            .displayName = "Dry", .defaultValue = 1.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kMixDry));
+    H.addParam((int)P::kMixSub,
+        Patch::Metadata::Param{
+            .displayName = "Sub", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kMixSub));
+    H.addParam((int)P::kMixF1,
+        Patch::Metadata::Param{
+            .displayName = "F1", .defaultValue = 1.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kMixF1));
+    H.addParam((int)P::kMixF2,
+        Patch::Metadata::Param{
+            .displayName = "F2", .defaultValue = 1.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kMixF2));
+
+    // ── Section L: Mod (75–89) ──
+    H.addParam((int)P::kM1Dst,
+        Patch::Metadata::Param{
+            .displayName = "M1 Dst", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 91.f,
+            .isEnum = true, .valueFormatter = modDstFmt },
+        S(P::kM1Dst));
+    H.addParam((int)P::kM1Src,
+        Patch::Metadata::Param{
+            .displayName = "M1 Src", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 22.f,
+            .isEnum = true, .valueFormatter = modSrcFmt },
+        S(P::kM1Src));
+    H.addParam((int)P::kM1Amt,
+        Patch::Metadata::Param{
+            .displayName = "M1 Amt", .defaultValue = 0.f,
+            .minValue = -1.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kM1Amt));
+    H.addParam((int)P::kM2Dst,
+        Patch::Metadata::Param{
+            .displayName = "M2 Dst", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 91.f,
+            .isEnum = true, .valueFormatter = modDstFmt },
+        S(P::kM2Dst));
+    H.addParam((int)P::kM2Src,
+        Patch::Metadata::Param{
+            .displayName = "M2 Src", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 22.f,
+            .isEnum = true, .valueFormatter = modSrcFmt },
+        S(P::kM2Src));
+    H.addParam((int)P::kM2Amt,
+        Patch::Metadata::Param{
+            .displayName = "M2 Amt", .defaultValue = 0.f,
+            .minValue = -1.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kM2Amt));
+    H.addParam((int)P::kM3Dst,
+        Patch::Metadata::Param{
+            .displayName = "M3 Dst", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 91.f,
+            .isEnum = true, .valueFormatter = modDstFmt },
+        S(P::kM3Dst));
+    H.addParam((int)P::kM3Src,
+        Patch::Metadata::Param{
+            .displayName = "M3 Src", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 22.f,
+            .isEnum = true, .valueFormatter = modSrcFmt },
+        S(P::kM3Src));
+    H.addParam((int)P::kM3Amt,
+        Patch::Metadata::Param{
+            .displayName = "M3 Amt", .defaultValue = 0.f,
+            .minValue = -1.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kM3Amt));
+    H.addParam((int)P::kM4Dst,
+        Patch::Metadata::Param{
+            .displayName = "M4 Dst", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 91.f,
+            .isEnum = true, .valueFormatter = modDstFmt },
+        S(P::kM4Dst));
+    H.addParam((int)P::kM4Src,
+        Patch::Metadata::Param{
+            .displayName = "M4 Src", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 22.f,
+            .isEnum = true, .valueFormatter = modSrcFmt },
+        S(P::kM4Src));
+    H.addParam((int)P::kM4Amt,
+        Patch::Metadata::Param{
+            .displayName = "M4 Amt", .defaultValue = 0.f,
+            .minValue = -1.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kM4Amt));
+    H.addParam((int)P::kClockDiv,
+        Patch::Metadata::Param{
+            .displayName = "Clk Div", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 12.f,
+            .valueFormatter = clkDivFmt },
+        S(P::kClockDiv));
+    H.addParam((int)P::kModPdAmt,
+        Patch::Metadata::Param{
+            .displayName = "Mod PD", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kModPdAmt));
+    H.addParam((int)P::kModPdAsym,
+        Patch::Metadata::Param{
+            .displayName = "Mod PD A", .defaultValue = 0.f,
+            .minValue = -1.f, .maxValue = 1.f,
+            .valueFormatter = asymFmt },
+        S(P::kModPdAsym));
+
+    // ── Section M: F3 (90–91) ──
+    H.addParam((int)P::kF3Freq,
+        Patch::Metadata::Param{
+            .displayName = "F3 Fq", .defaultValue = 2000.f,
+            .minValue = 20.f, .maxValue = 3000.f,
+            .editCurve = Patch::Metadata::Param::Curve::kExponential,
+            .valueFormatter = freq },
+        S(P::kF3Freq));
+    H.addParam((int)P::kF3Res,
+        Patch::Metadata::Param{
+            .displayName = "F3 Res", .defaultValue = 0.f,
+            .minValue = -1.f, .maxValue = 1.f,
+            .valueFormatter = f3ResFmt },
+        S(P::kF3Res));
+
+    // ── Section N: LFO (92–103) ──
+    H.addParam((int)P::kLfoRate,
+        Patch::Metadata::Param{
+            .displayName = "Rate", .defaultValue = 1.f,
+            .minValue = 0.01f, .maxValue = 20.f,
+            .editCurve = Patch::Metadata::Param::Curve::kExponential,
+            .valueFormatter = freq },
+        S(P::kLfoRate));
+    H.addParam((int)P::kLfoWave,
+        Patch::Metadata::Param{
+            .displayName = "Wave", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 3.f,
+            .isEnum = true, .valueFormatter = lfoWaveFmt },
+        S(P::kLfoWave));
+    H.addParam((int)P::kLfoD1,
+        Patch::Metadata::Param{
+            .displayName = "D1", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 104.f,
+            .isEnum = true, .valueFormatter = lfoDstFmt },
+        S(P::kLfoD1));
+    H.addParam((int)P::kLfoD1Amt,
+        Patch::Metadata::Param{
+            .displayName = "D1 Amt", .defaultValue = 0.f,
+            .minValue = -1.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kLfoD1Amt));
+    H.addParam((int)P::kLfoD2,
+        Patch::Metadata::Param{
+            .displayName = "D2", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 104.f,
+            .isEnum = true, .valueFormatter = lfoDstFmt },
+        S(P::kLfoD2));
+    H.addParam((int)P::kLfoD2Amt,
+        Patch::Metadata::Param{
+            .displayName = "D2 Amt", .defaultValue = 0.f,
+            .minValue = -1.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kLfoD2Amt));
+    H.addParam((int)P::kLfoD3,
+        Patch::Metadata::Param{
+            .displayName = "D3", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 104.f,
+            .isEnum = true, .valueFormatter = lfoDstFmt },
+        S(P::kLfoD3));
+    H.addParam((int)P::kLfoD3Amt,
+        Patch::Metadata::Param{
+            .displayName = "D3 Amt", .defaultValue = 0.f,
+            .minValue = -1.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kLfoD3Amt));
+    H.addParam((int)P::kLfoD4,
+        Patch::Metadata::Param{
+            .displayName = "D4", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 104.f,
+            .isEnum = true, .valueFormatter = lfoDstFmt },
+        S(P::kLfoD4));
+    H.addParam((int)P::kLfoD4Amt,
+        Patch::Metadata::Param{
+            .displayName = "D4 Amt", .defaultValue = 0.f,
+            .minValue = -1.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kLfoD4Amt));
+    H.addParam((int)P::kLfoD5,
+        Patch::Metadata::Param{
+            .displayName = "D5", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 104.f,
+            .isEnum = true, .valueFormatter = lfoDstFmt },
+        S(P::kLfoD5));
+    H.addParam((int)P::kLfoD5Amt,
+        Patch::Metadata::Param{
+            .displayName = "D5 Amt", .defaultValue = 0.f,
+            .minValue = -1.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kLfoD5Amt));
+
+        // ── Layout (12 sections) ──
+    using EE = Patch::Metadata::EditorLayout::EditorElement;
+    using ET = EE::Type;
+
+    auto& L = metadata.layoutFlat;
+    L.sections.resize(12);
+
+    L.sections[0].name = "Oscillator";
+    L.sections[0].shortName = "Osc1";
+    L.sections[0].elements = std::vector<EE>{
+        { .type = ET::kParam, .id = (int)P::kO1Shape },
+        { .type = ET::kParam, .id = (int)P::kO1Asym },
+        { .type = ET::kParam, .id = (int)P::kO1Vol },
+        { .type = ET::kParam, .id = (int)P::kO1ShpT },
+        { .type = ET::kParam, .id = (int)P::kO1ShpAmt },
+        { .type = ET::kParam, .id = (int)P::kO1PdSrc },
+        { .type = ET::kParam, .id = (int)P::kO1PdAmt },
+        { .type = ET::kParam, .id = (int)P::kO1PdAsym },
+    };
+
+    L.sections[1].name = "Oscillator";
+    L.sections[1].shortName = "Osc2";
+    L.sections[1].elements = std::vector<EE>{
+        { .type = ET::kParam, .id = (int)P::kO2Shape },
+        { .type = ET::kParam, .id = (int)P::kO2Asym },
+        { .type = ET::kParam, .id = (int)P::kO2Vol },
+        { .type = ET::kParam, .id = (int)P::kO2ShpT },
+        { .type = ET::kParam, .id = (int)P::kO2ShpAmt },
+        { .type = ET::kParam, .id = (int)P::kO2PdSrc },
+        { .type = ET::kParam, .id = (int)P::kO2PdAmt },
+        { .type = ET::kParam, .id = (int)P::kO2PdAsym },
+    };
+
+    L.sections[2].name = "Oscillator";
+    L.sections[2].shortName = "Sub";
+    L.sections[2].elements = std::vector<EE>{
+        { .type = ET::kParam, .id = (int)P::kSubVol },
+        { .type = ET::kParam, .id = (int)P::kSubShape },
+        { .type = ET::kParam, .id = (int)P::kSubOct },
+        { .type = ET::kParam, .id = (int)P::kSubAsym },
+        { .type = ET::kParam, .id = (int)P::kSubShpAmt },
+        { .type = ET::kParam, .id = (int)P::kSubPdSrc },
+        { .type = ET::kParam, .id = (int)P::kSubPdAmt },
+        { .type = ET::kParam, .id = (int)P::kSubPdAsym },
+        { .type = ET::kParam, .id = (int)P::kSubLPFq },
+    };
+
+    L.sections[3].name = "Shaper";
+    L.sections[3].shortName = "Xmod";
+    L.sections[3].elements = std::vector<EE>{
+        { .type = ET::kParam, .id = (int)P::kMode },
+        { .type = ET::kParam, .id = (int)P::kColor },
+        { .type = ET::kParam, .id = (int)P::kInterval },
+        { .type = ET::kParam, .id = (int)P::kSync },
+        { .type = ET::kParam, .id = (int)P::kDetune },
+    };
+
+    L.sections[4].name = "FX";
+    L.sections[4].shortName = "FM";
+    L.sections[4].elements = std::vector<EE>{
+        { .type = ET::kParam, .id = (int)P::kFmSrc },
+        { .type = ET::kParam, .id = (int)P::kFmIntvl },
+        { .type = ET::kParam, .id = (int)P::kFmIdx },
+        { .type = ET::kParam, .id = (int)P::kFmFb },
+        { .type = ET::kParam, .id = (int)P::kFmAtk },
+        { .type = ET::kParam, .id = (int)P::kFmDec },
+        { .type = ET::kParam, .id = (int)P::kFmSus },
+        { .type = ET::kParam, .id = (int)P::kFmRel },
+    };
+
+    L.sections[5].name = "Voice";
+    L.sections[5].shortName = "Drv";
+    L.sections[5].elements = std::vector<EE>{
+        { .type = ET::kParam, .id = (int)P::kDrive },
+        { .type = ET::kParam, .id = (int)P::kDrvType },
+        { .type = ET::kParam, .id = (int)P::kDrvMixA },
+        { .type = ET::kParam, .id = (int)P::kDrvMixB },
+        { .type = ET::kParam, .id = (int)P::kDrvMix },
+        { .type = ET::kParam, .id = (int)P::kCutPre },
+        { .type = ET::kParam, .id = (int)P::kVelDrv },
+        { .type = ET::kParam, .id = (int)P::kPostDrv },
+        { .type = ET::kParam, .id = (int)P::kPostType },
+    };
+
+    L.sections[6].name = "Filter";
+    L.sections[6].shortName = "F1";
+    L.sections[6].elements = std::vector<EE>{
+        { .type = ET::kParam, .id = (int)P::kF1On },
+        { .type = ET::kParam, .id = (int)P::kF1Freq },
+        { .type = ET::kParam, .id = (int)P::kF1Width },
+        { .type = ET::kParam, .id = (int)P::kF1Mode },
+        { .type = ET::kParam, .id = (int)P::kF1Slope },
+        { .type = ET::kParam, .id = (int)P::kF1Band },
+        { .type = ET::kParam, .id = (int)P::kF1Ring },
+        { .type = ET::kParam, .id = (int)P::kF1Drv },
+    };
+
+    L.sections[7].name = "Filter";
+    L.sections[7].shortName = "F2";
+    L.sections[7].elements = std::vector<EE>{
+        { .type = ET::kParam, .id = (int)P::kF2On },
+        { .type = ET::kParam, .id = (int)P::kF2SerPar },
+        { .type = ET::kParam, .id = (int)P::kF2Freq },
+        { .type = ET::kParam, .id = (int)P::kF2Width },
+        { .type = ET::kParam, .id = (int)P::kF2Mode },
+        { .type = ET::kParam, .id = (int)P::kF2Slope },
+        { .type = ET::kParam, .id = (int)P::kF2Band },
+        { .type = ET::kParam, .id = (int)P::kF2Ring },
+        { .type = ET::kParam, .id = (int)P::kF2Drv },
+    };
+
+    L.sections[8].name = "Amplifier";
+    L.sections[8].shortName = "Amp";
+    L.sections[8].elements = std::vector<EE>{
+        { .type = ET::kParam, .id = (int)P::kAtk },
+        { .type = ET::kParam, .id = (int)P::kDec },
+        { .type = ET::kParam, .id = (int)P::kSus },
+        { .type = ET::kParam, .id = (int)P::kRel },
+        { .type = ET::kParam, .id = (int)P::kVol },
+        { .type = ET::kParam, .id = (int)P::kNorm },
+        { .type = ET::kParam, .id = (int)P::kGlide },
+    };
+
+    L.sections[9].name = "Mixer";
+    L.sections[9].shortName = "Mix";
+    L.sections[9].elements = std::vector<EE>{
+        { .type = ET::kParam, .id = (int)P::kMixDry },
+        { .type = ET::kParam, .id = (int)P::kMixSub },
+        { .type = ET::kParam, .id = (int)P::kMixF1 },
+        { .type = ET::kParam, .id = (int)P::kMixF2 },
+        { .type = ET::kParam, .id = (int)P::kF3Freq },
+        { .type = ET::kParam, .id = (int)P::kF3Res },
+    };
+
+    L.sections[10].name = "Modulation";
+    L.sections[10].shortName = "Mod";
+    L.sections[10].elements = std::vector<EE>{
+        { .type = ET::kParam, .id = (int)P::kClockDiv },
+        { .type = ET::kParam, .id = (int)P::kM1Dst },
+        { .type = ET::kParam, .id = (int)P::kM1Src },
+        { .type = ET::kParam, .id = (int)P::kM1Amt },
+        { .type = ET::kParam, .id = (int)P::kM2Dst },
+        { .type = ET::kParam, .id = (int)P::kM2Src },
+        { .type = ET::kParam, .id = (int)P::kM2Amt },
+        { .type = ET::kParam, .id = (int)P::kM3Dst },
+        { .type = ET::kParam, .id = (int)P::kM3Src },
+        { .type = ET::kParam, .id = (int)P::kM3Amt },
+        { .type = ET::kParam, .id = (int)P::kM4Dst },
+        { .type = ET::kParam, .id = (int)P::kM4Src },
+        { .type = ET::kParam, .id = (int)P::kM4Amt },
+        { .type = ET::kParam, .id = (int)P::kModPdAmt },
+        { .type = ET::kParam, .id = (int)P::kModPdAsym },
+    };
+
+    L.sections[11].name = "Modulation";
+    L.sections[11].shortName = "LFO";
+    L.sections[11].elements = std::vector<EE>{
+        { .type = ET::kParam, .id = (int)P::kLfoWave },
+        { .type = ET::kParam, .id = (int)P::kLfoRate },
+        { .type = ET::kParam, .id = (int)P::kLfoD1 },
+        { .type = ET::kParam, .id = (int)P::kLfoD1Amt },
+        { .type = ET::kParam, .id = (int)P::kLfoD2 },
+        { .type = ET::kParam, .id = (int)P::kLfoD2Amt },
+        { .type = ET::kParam, .id = (int)P::kLfoD3 },
+        { .type = ET::kParam, .id = (int)P::kLfoD3Amt },
+        { .type = ET::kParam, .id = (int)P::kLfoD4 },
+        { .type = ET::kParam, .id = (int)P::kLfoD4Amt },
+        { .type = ET::kParam, .id = (int)P::kLfoD5 },
+        { .type = ET::kParam, .id = (int)P::kLfoD5Amt },
+    };   
+}
+
+} // anonymous namespace
+
+PSYN_REGISTER_CPP_VOICE(XzVoice, xbuzz::XzParam)   
+
+
+
+
