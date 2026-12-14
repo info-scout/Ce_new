@@ -1,7 +1,5 @@
 // XbuzzVoice.cpp — XBUZZ v5, PolySynth SDK 1.0.0 (Tracker CE)
 
-
-
 #include "XbuzzDsp.h"
 #include "PolySynth/sdk/SynthVoiceSDK.h"
 #include "psyn/psyn_cpp_bridge.h"
@@ -121,6 +119,8 @@ static auto lfoWaveFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string 
     return names[i];
 };
 
+} // anonymous namespace
+
 // ─── Voice Class ────────────────────────────────────────────────────────────
 
 class XzVoice : public sdk::CustomSynthVoice<XzVoice, xbuzz::XzParam> {
@@ -130,6 +130,12 @@ public:
     XzVoice() = default;
 
     bool isActive() final { return dsp.isActive(); }
+
+    void tickIdle(const InstrumentVoiceContext& /*ctx*/) final
+    {
+        // No persistent phase to advance between notes.
+        // DSP reinitializes on next noteOn.
+    }
 
     void onNoteOn(const InstrumentVoiceContext&, note_t note,
                   float velocity, bool) final
@@ -143,16 +149,23 @@ public:
     }
 
     void renderVoiceAudio(const InstrumentVoiceContext&,
-                          std::optional<AudioBufferStereoRef>,
-                          AudioBufferStereoRef outputBuffer,
-                          std::span<AudioBufferRef>) final
+                          AudioBufferStereoRef outputBuffer)
     {
-        auto frames = static_cast<unsigned>(outputBuffer[0].size());
-        dsp.render(outputBuffer[0].data(), frames,
+        auto& out = outputBuffer[0];
+        auto frames = static_cast<unsigned>(out.size());
+        dsp.render(out.data(), frames,
                    pitchBendSemitones, sdk::kSampleRate);
         if (outputBuffer.size() > 1)
-            std::memcpy(outputBuffer[1].data(), outputBuffer[0].data(),
+            std::memcpy(outputBuffer[1].data(), out.data(),
                         frames * sizeof(float));
+    }
+
+    void renderVoiceAudio(const InstrumentVoiceContext& ctx,
+                          std::optional<AudioBufferStereoRef>,
+                          AudioBufferStereoRef outputBuffer,
+                          std::span<AudioBufferRef>)
+    {
+        renderVoiceAudio(ctx, outputBuffer);
     }
 
     static void createMetadata(const Patch&, Patch::Metadata&);
@@ -161,12 +174,12 @@ public:
 // ─── Param Setter Macro ─────────────────────────────────────────────────────
 
 #define S(P) [](XzVoice& v, Patch::optional_paramvalue_t x) { \
-    if (x) v.dsp.set(static_cast<int>(P), *x); }   
-    // ─── createMetadata ─────────────────────────────────────────────────────────
+    if (x) v.dsp.set(static_cast<int>(P), *x); }
+
+// ─── createMetadata ─────────────────────────────────────────────────────────
 
 void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
 {
-    metadata.instrumentTypeId = static_cast<int>(InstrumentTypeId::kXbuzzSynth);
     metadata.outputChannels = Patch::Metadata::OutputChannels::kMono;
     metadata.params.resize(xbuzz::NUM_PARAMS);
     if (paramHandlers.empty())
@@ -846,7 +859,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
             .valueFormatter = pct },
         S(P::kLfoD5Amt));
 
-        // ── Layout (12 sections) ──
+    // ── Layout (12 sections) ──
     using EE = Patch::Metadata::EditorLayout::EditorElement;
     using ET = EE::Type;
 
@@ -1015,13 +1028,11 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
         { .type = ET::kParam, .id = (int)P::kLfoD4Amt },
         { .type = ET::kParam, .id = (int)P::kLfoD5 },
         { .type = ET::kParam, .id = (int)P::kLfoD5Amt },
-    };   
+    };
+
+    metadata.layout23 = metadata.layoutFlat;
 }
 
-} // anonymous namespace
+} // namespace polysynth
 
-PSYN_REGISTER_CPP_VOICE(XzVoice, xbuzz::XzParam)   
-
-
-
-
+PSYN_REGISTER_CPP_VOICE(polysynth::XzVoice)   
