@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// XBUZZ v5 — 109 params, mono, Cortex-M4 @ 180 MHz
+// XBUZZ v5.1 — 119 params, mono, Cortex-M4 @ 180 MHz
 #pragma once
 #ifndef XBUZZ_DSP_H
 #define XBUZZ_DSP_H
@@ -14,7 +14,7 @@ namespace xbuzz {
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-static constexpr int NUM_PARAMS = 109;
+static constexpr int NUM_PARAMS = 119;
 static constexpr float TWO_PI = 6.2831853f;
 static constexpr float LOG2_RANGE = 6.2288f;
 
@@ -43,20 +43,23 @@ enum XzParam : int {
     kAtk = 64, kDec, kSus, kRel, kVol, kNorm, kGlide,
     // MIXER (71–74)
     kMixDry = 71, kMixSub, kMixF1, kMixF2,
-    // MOD (75–89)
-    kM1Dst = 75, kM1Src, kM1Amt,
+    // MOD (75–92)
+    kClkDiv = 75, kModPdAmt, kModPdAsym,
+    kLfoRate, kLfoWave,
+    kLfoReset, kLfoAsym, kLfoPdAmt, kLfoPdAsym, kLfoShpAmt,
+    kAtk1, kDec1, kSus1, kRel1,
+    kAtk2, kDec2, kSus2, kRel2,
+    // MATRIX (93–116)
+    kM1Dst = 93, kM1Src, kM1Amt,
     kM2Dst, kM2Src, kM2Amt,
     kM3Dst, kM3Src, kM3Amt,
     kM4Dst, kM4Src, kM4Amt,
-    kClockDiv, kModPdAmt, kModPdAsym,
-    // F3 (90–91)
-    kF3Freq = 90, kF3Res,
-    // LFO (92–103)
-    kLfoRate = 92, kLfoWave,
-    kLfoD1, kLfoD2, kLfoD3, kLfoD4, kLfoD5,
-    kLfoD1Amt = 99, kLfoD2Amt, kLfoD3Amt, kLfoD4Amt, kLfoD5Amt,
-    // LFO EXT (104–108)
-    kLfoReset = 104, kLfoAsym, kLfoPdAmt, kLfoPdAsym, kLfoShpAmt,
+    kM5Dst, kM5Src, kM5Amt,
+    kM6Dst, kM6Src, kM6Amt,
+    kM7Dst, kM7Src, kM7Amt,
+    kM8Dst, kM8Src, kM8Amt,
+    // F3 (117–118)
+    kF3Freq = 117, kF3Res,
 };
 
 // ─── Bounds ──────────────────────────────────────────────────────────────────
@@ -85,14 +88,16 @@ static constexpr float kLo[NUM_PARAMS] = {
     // MIXER
     0, 0, 0, 0,
     // MOD
-    0, 0, -1,  0, 0, -1,  0, 0, -1,  0, 0, -1,
     0, 0, -1,
-    // F3
-    0, -1,
-    // LFO
-    0.01f, 0,  0, 0, 0, 0, 0,  -1, -1, -1, -1, -1,
-    // LFO EXT
+    0.01f, 0,
     0, -1, 0, -1, 0,
+    0, 0, 0, 0.01f,
+    0, 0, 0, 0.01f,
+    // MATRIX
+    0, 0, -1,  0, 0, -1,  0, 0, -1,  0, 0, -1,
+    0, 0, -1,  0, 0, -1,  0, 0, -1,  0, 0, -1,
+    // F3
+    20, -1,
 };
 
 static constexpr float kHi[NUM_PARAMS] = {
@@ -119,14 +124,16 @@ static constexpr float kHi[NUM_PARAMS] = {
     // MIXER
     1, 1, 1, 1,
     // MOD
-    NUM_PARAMS-1, 22, 1,  NUM_PARAMS-1, 22, 1,  NUM_PARAMS-1, 22, 1,  NUM_PARAMS-1, 22, 1,
     12, 1, 1,
+    20.f, 3,
+    1, 1, 1, 1, 1,
+    1, 4, 1, 2,
+    1, 4, 1, 2,
+    // MATRIX
+    NUM_PARAMS-1, 22, 1,  NUM_PARAMS-1, 22, 1,  NUM_PARAMS-1, 22, 1,  NUM_PARAMS-1, 22, 1,
+    NUM_PARAMS-1, 22, 1,  NUM_PARAMS-1, 22, 1,  NUM_PARAMS-1, 22, 1,  NUM_PARAMS-1, 22, 1,
     // F3
     3000, 1,
-    // LFO
-    20.f, 3,  NUM_PARAMS, NUM_PARAMS, NUM_PARAMS, NUM_PARAMS, NUM_PARAMS,  1, 1, 1, 1, 1,
-    // LFO EXT
-    1, 1, 1, 1, 1,
 };
 
 // ─── Name Table ──────────────────────────────────────────────────────────────
@@ -143,18 +150,25 @@ static constexpr std::array<const char*, NUM_PARAMS> kNames = {
     "F2 On","F2 Ser","F2 Fq","F2 Wdth","F2 Mode","F2 Slope","F2 +Band","F2 Ring","F2 Drv",
     "Atk","Dec","Sus","Rel","Vol","Norm","Glide",
     "Dry","Sub Vol","F1 Vol","F2 Vol",
-    "M1 Dst","M1 Src","M1 Amt","M2 Dst","M2 Src","M2 Amt",
-    "M3 Dst","M3 Src","M3 Amt","M4 Dst","M4 Src","M4 Amt",
     "Clk Div","Mod PD","Mod PD A",
-    "F3 Fq","F3 Res",
-    "LFO Rt","LFO Wv","LFO D1","LFO D2","LFO D3","D/2","D/4",
-    "D1 Amt","D/2 Amt","D3 Amt","D/4 Amt","D5 Amt",
+    "LFO Rt","LFO Wv",
     "LFO Rst","LFO Asym","LFO PD","LFO PD A","LFO Shp",
+    "Atk 1","Dec 1","Sus 1","Rel 1",
+    "Atk 2","Dec 2","Sus 2","Rel 2",
+    "M1 Dst","M1 Src","M1 Amt",
+    "M2 Dst","M2 Src","M2 Amt",
+    "M3 Dst","M3 Src","M3 Amt",
+    "M4 Dst","M4 Src","M4 Amt",
+    "M5 Dst","M5 Src","M5 Amt",
+    "M6 Dst","M6 Src","M6 Amt",
+    "M7 Dst","M7 Src","M7 Amt",
+    "M8 Dst","M8 Src","M8 Amt",
+    "F3 Fq","F3 Res",
 };
 
 // ─── Mod Source Names ────────────────────────────────────────────────────────
 
-static constexpr std::array<const char*, 23> kSrcNames = {
+static constexpr std::array<const char*, 25> kSrcNames = {
     "None","Vel","Time","Note",
     "C Out","M Out","Xmod","C×M",
     "Sub","Drv Out",
@@ -163,6 +177,7 @@ static constexpr std::array<const char*, 23> kSrcNames = {
     "F2 LP","F2 BP","F2 HP",
     "Amp Env","Osc LFO",
     "C LFO","M LFO","Sub LFO",
+    "Env 1","Env 2",
 };
 
 // ─── Fast Math ───────────────────────────────────────────────────────────────
@@ -474,7 +489,7 @@ inline float Xmod(int mode, float c, float m, float color) {
         case 16: return XmodOr(c, m, color);
         default: return c;
     }
-}   
+}
 
 // ─── Drive ───────────────────────────────────────────────────────────────────
 
@@ -611,8 +626,7 @@ inline float DriveProcess(float x, float drive, int driveType,
         default: out = driveSoft(pre); break;
     }
     return out * cache.postGain;
-}
-
+}   
 // ─── SVF ─────────────────────────────────────────────────────────────────────
 
 struct SVFState {
@@ -755,6 +769,7 @@ struct ModCtx {
     float f1LP, f1BP, f1HP, f2LP, f2BP, f2HP;
     float ampEnv, oscLfo;
     float cLfo, mLfo, subLfo;
+    float modEnv1, modEnv2;
 };
 
 inline float getModSource(int id, const ModCtx& ctx) {
@@ -782,6 +797,8 @@ inline float getModSource(int id, const ModCtx& ctx) {
         case 20: return ctx.cLfo;
         case 21: return ctx.mLfo;
         case 22: return ctx.subLfo;
+        case 23: return ctx.modEnv1;
+        case 24: return ctx.modEnv2;
         default: return 0.0f;
     }
 }
@@ -836,12 +853,16 @@ public:
         subLp.reset(); f3a.reset(); f3b.reset(); f3c.reset(); f3eq.reset();
         EnvTrigger(ampEnv);
         EnvTrigger(fmEnv);
+        EnvTrigger(modEnv1);
+        EnvTrigger(modEnv2);
         active = true; totalSamples = 0;
     }
 
     void noteOff() {
         EnvRelease(ampEnv);
         EnvRelease(fmEnv);
+        EnvRelease(modEnv1);
+        EnvRelease(modEnv2);
     }
 
     bool isActive() const { return active; }
@@ -865,10 +886,10 @@ public:
         const bool f3eqAct   = std::abs(param[kF3Res]) > 0.001f;
 
         bool anyMod = false;
-        for (int s = 0; s < 4; ++s)
+        for (int s = 0; s < 8; ++s)
             if (std::abs(param[kM1Dst + s * 3 + 2]) >= 0.001f) { anyMod = true; break; }
 
-        const float clkDiv = fastPow2(-param[kClockDiv]);
+        const float clkDiv = fastPow2(-param[kClkDiv]);
 
         for (unsigned i = 0; i < frames; ++i)
         {
@@ -876,14 +897,14 @@ public:
 
             std::memcpy(p, param, sizeof(p));
 
-            // ── Apply mod/LFO from previous sample ──
+            // ── Apply mod from previous sample ──
             {
-                for (int s = 0; s < 4; ++s) {
+                for (int s = 0; s < 8; ++s) {
                     int base = (int)kM1Dst + s * 3;
                     float amt = p[base + 2];
                     if (std::abs(amt) < 0.001f) continue;
                     int dst = std::clamp((int)std::lround(p[base]), 0, NUM_PARAMS - 1);
-                    int src = std::clamp((int)std::lround(p[base + 1]), 0, 22);
+                    int src = std::clamp((int)std::lround(p[base + 1]), 0, 24);
                     if (src == 0) continue;
                     float srcVal = getModSource(src, prevCtx);
                     if (p[kModPdAmt] > 0.001f) {
@@ -896,25 +917,6 @@ public:
                     else
                         p[dst] = std::clamp(p[dst] + srcVal * amt * (kHi[dst] - kLo[dst]) * 0.5f, kLo[dst], kHi[dst]);
                 }
-                {
-                    float lfoFull  = lfoWave(lfoPhase, p[kLfoWave]);
-                    float lfoHalf  = lfoWave(lfoPhase * 0.5f, p[kLfoWave]);
-                    float lfoQtr   = lfoWave(lfoPhase * 0.25f, p[kLfoWave]);
-                    auto applyLfo = [&](int dst, float val, float amt) {
-                        if (dst <= 0 || std::abs(amt) < 0.001f) return;
-                        int idx = dst - 1;
-                        if (idx < 0 || idx >= NUM_PARAMS) return;
-                        if (idx == (int)kF1Freq || idx == (int)kF2Freq || idx == (int)kF3Freq)
-                            p[idx] = std::clamp(p[idx] * fastPow2(val * amt * 8.0f), kLo[idx], kHi[idx]);
-                        else
-                            p[idx] = std::clamp(p[idx] + val * amt * (kHi[idx] - kLo[idx]) * 0.5f, kLo[idx], kHi[idx]);
-                    };
-                    applyLfo(std::clamp((int)std::lround(p[kLfoD1]), 0, NUM_PARAMS), lfoFull,  p[kLfoD1Amt]);
-                    applyLfo(std::clamp((int)std::lround(p[kLfoD2]), 0, NUM_PARAMS), lfoFull,  p[kLfoD2Amt]);
-                    applyLfo(std::clamp((int)std::lround(p[kLfoD3]), 0, NUM_PARAMS), lfoFull,  p[kLfoD3Amt]);
-                    applyLfo(std::clamp((int)std::lround(p[kLfoD4]), 0, NUM_PARAMS), lfoHalf,  p[kLfoD4Amt]);
-                    applyLfo(std::clamp((int)std::lround(p[kLfoD5]), 0, NUM_PARAMS), lfoQtr,   p[kLfoD5Amt]);
-                }
             }
 
             if (++totalSamples > (unsigned)(sampleRate * (p[kAtk] + p[kDec] + p[kRel] + 2.0f))) {
@@ -923,6 +925,9 @@ public:
 
             EnvUpdate(ampEnv, p[kAtk], p[kDec], p[kSus], p[kRel], sampleRate);
             if (ampEnv.stage == 4) { out[i] = 0.0f; continue; }
+
+            EnvUpdate(modEnv1, p[kAtk1], p[kDec1], p[kSus1], p[kRel1], sampleRate);
+            EnvUpdate(modEnv2, p[kAtk2], p[kDec2], p[kSus2], p[kRel2], sampleRate);
 
             // ── Glide ──
             if (std::abs(glideNote - targetNote) > 0.001f) {
@@ -1148,6 +1153,8 @@ public:
                 ctx.cLfo = fastSine(carrierPhase * TWO_PI * clkDiv);
                 ctx.mLfo = fastSine(modPhase * TWO_PI * clkDiv);
                 ctx.subLfo = fastSine(subPhase * TWO_PI * clkDiv);
+                ctx.modEnv1 = modEnv1.level;
+                ctx.modEnv2 = modEnv2.level;
                 prevCtx = ctx;
             }
 
@@ -1165,6 +1172,8 @@ private:
             case 18: return ampEnv.level;
             case 4:  return cPrev;
             case 5:  return mPrev;
+            case 23: return modEnv1.level;
+            case 24: return modEnv2.level;
             default: return 0.0f;
         }
     }
@@ -1189,6 +1198,8 @@ private:
 
     EnvState ampEnv;
     EnvState fmEnv;
+    EnvState modEnv1;
+    EnvState modEnv2;
     SVFStage svfStage1, svfStage2;
     OnePoleLP f3a, f3b, f3c;
     F3EQ f3eq;
