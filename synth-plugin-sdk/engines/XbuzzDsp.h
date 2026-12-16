@@ -102,15 +102,15 @@ static constexpr float kLo[NUM_PARAMS] = {
 
 static constexpr float kHi[NUM_PARAMS] = {
     // OSC1
-    1, 1, 1, 10, 1, 22, 1, 1,
+    1, 1, 1, 10, 1, 24, 1, 1,
     // OSC2
-    1, 1, 1, 10, 1, 22, 1, 1,
+    1, 1, 1, 10, 1, 24, 1, 1,
     // SUB
-    1, 1, 1, 1, 1, 22, 1, 1, 2000,
+    1, 1, 1, 1, 1, 24, 1, 1, 2000,
     // XMOD
     16, 1, 24, 1, 50,
     // FM
-    22, 24, 1, 0.8f, 0.1f, 4, 1, 4,
+    24, 24, 1, 0.8f, 0.1f, 4, 1, 4,
     // DRV
     1, 15, 15, 15, 1, 1, 1,
     // POST
@@ -130,8 +130,8 @@ static constexpr float kHi[NUM_PARAMS] = {
     1, 4, 1, 2,
     1, 4, 1, 2,
     // MATRIX
-    NUM_PARAMS-1, 22, 1,  NUM_PARAMS-1, 22, 1,  NUM_PARAMS-1, 22, 1,  NUM_PARAMS-1, 22, 1,
-    NUM_PARAMS-1, 22, 1,  NUM_PARAMS-1, 22, 1,  NUM_PARAMS-1, 22, 1,  NUM_PARAMS-1, 22, 1,
+    NUM_PARAMS-1, 24, 1,  NUM_PARAMS-1, 24, 1,  NUM_PARAMS-1, 24, 1,  NUM_PARAMS-1, 24, 1,
+    NUM_PARAMS-1, 24, 1,  NUM_PARAMS-1, 24, 1,  NUM_PARAMS-1, 24, 1,  NUM_PARAMS-1, 24, 1,
     // F3
     3000, 1,
 };
