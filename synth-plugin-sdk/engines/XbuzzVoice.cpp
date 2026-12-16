@@ -319,7 +319,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
         S(P::kSubShpAmt));
     H.addParam((int)P::kSubPdSrc,
         Patch::Metadata::Param{
-            .displayName = "PD Src", .defaultValue = 0.f,
+            .displayName = "PD Src Sub", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 24.f,
             .isEnum = true, .valueFormatter = modSrcFmt },
         S(P::kSubPdSrc));
@@ -378,38 +378,38 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     // ── Section E: FM (30–37) ──
     H.addParam((int)P::kFmSrc,
         Patch::Metadata::Param{
-            .displayName = "Source", .defaultValue = 0.f,
+            .displayName = "FM Source", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 24.f,
             .isEnum = true, .valueFormatter = modSrcFmt },
         S(P::kFmSrc));
     H.addParam((int)P::kFmIntvl,
         Patch::Metadata::Param{
-            .displayName = "Interval", .defaultValue = 0.f,
+            .displayName = "FM Interval", .defaultValue = 0.f,
             .minValue = -24.f, .maxValue = 24.f,
             .valueFormatter = semitones },
         S(P::kFmIntvl));
     H.addParam((int)P::kFmIdx,
         Patch::Metadata::Param{
-            .displayName = "Index", .defaultValue = 0.f,
+            .displayName = "FM Amount", .defaultValue = 0.f,
             .minValue = -1.f, .maxValue = 1.f,
             .valueFormatter = pct },
         S(P::kFmIdx));
     H.addParam((int)P::kFmFb,
         Patch::Metadata::Param{
-            .displayName = "Feedback", .defaultValue = 0.f,
+            .displayName = "FM Feedback", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 0.8f,
             .valueFormatter = pct },
         S(P::kFmFb));
     H.addParam((int)P::kFmAtk,
         Patch::Metadata::Param{
-            .displayName = "Attack", .defaultValue = 0.f,
+            .displayName = "FM Attack", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 0.1f,
             .editCurve = Patch::Metadata::Param::Curve::kExponential,
             .valueFormatter = time },
         S(P::kFmAtk));
     H.addParam((int)P::kFmDec,
         Patch::Metadata::Param{
-            .displayName = "Decay", .defaultValue = 0.f,
+            .displayName = "FM Decay", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 4.f,
             .editCurve = Patch::Metadata::Param::Curve::kExponential,
             .valueFormatter = time },
@@ -422,7 +422,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
         S(P::kFmSus));
     H.addParam((int)P::kFmRel,
         Patch::Metadata::Param{
-            .displayName = "Release", .defaultValue = 0.f,
+            .displayName = "FM Release", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 4.f,
             .editCurve = Patch::Metadata::Param::Curve::kExponential,
             .valueFormatter = time },
@@ -431,13 +431,13 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     // ── Section F: Drive (38–44) ──
     H.addParam((int)P::kDrive,
         Patch::Metadata::Param{
-            .displayName = "Drive", .defaultValue = 0.f,
+            .displayName = "Drive Amt", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 1.f,
             .valueFormatter = pct },
         S(P::kDrive));
     H.addParam((int)P::kDrvType,
         Patch::Metadata::Param{
-            .displayName = "D Type", .defaultValue = 0.f,
+            .displayName = "Drive Type", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 15.f,
             .isEnum = true, .valueFormatter = drvFmt },
         S(P::kDrvType));
@@ -474,7 +474,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     // ── Section G: Post (45–46) ──
     H.addParam((int)P::kPostDrv,
         Patch::Metadata::Param{
-            .displayName = "Post D", .defaultValue = 0.f,
+            .displayName = "Post Drive Amt", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 1.f,
             .valueFormatter = pct },
         S(P::kPostDrv));
@@ -596,27 +596,27 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     // ── Section J: Amp (64–70) ──
     H.addParam((int)P::kAtk,
         Patch::Metadata::Param{
-            .displayName = "Attack", .defaultValue = 0.001f,
+            .displayName = "Amp Attack", .defaultValue = 0.001f,
             .minValue = 0.f, .maxValue = 1.f,
             .editCurve = Patch::Metadata::Param::Curve::kExponential,
             .valueFormatter = time },
         S(P::kAtk));
     H.addParam((int)P::kDec,
         Patch::Metadata::Param{
-            .displayName = "Decay", .defaultValue = 0.3f,
+            .displayName = "Amp Decay", .defaultValue = 0.3f,
             .minValue = 0.f, .maxValue = 4.f,
             .editCurve = Patch::Metadata::Param::Curve::kExponential,
             .valueFormatter = time },
         S(P::kDec));
     H.addParam((int)P::kSus,
         Patch::Metadata::Param{
-            .displayName = "Sustain", .defaultValue = 0.7f,
+            .displayName = "Amp Sustain", .defaultValue = 0.7f,
             .minValue = 0.f, .maxValue = 1.f,
             .valueFormatter = pct },
         S(P::kSus));
     H.addParam((int)P::kRel,
         Patch::Metadata::Param{
-            .displayName = "Release", .defaultValue = 0.1f,
+            .displayName = "Amp Release", .defaultValue = 0.1f,
             .minValue = 0.01f, .maxValue = 2.f,
             .editCurve = Patch::Metadata::Param::Curve::kExponential,
             .valueFormatter = time },
@@ -630,7 +630,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
         S(P::kVol));
     H.addParam((int)P::kNorm,
         Patch::Metadata::Param{
-            .displayName = "Norm", .defaultValue = 0.f,
+            .displayName = "Normalize", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 5.f,
             .isEnum = true, .valueFormatter = normFmt },
         S(P::kNorm));
@@ -689,20 +689,20 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
         S(P::kModPdAsym));
     H.addParam((int)P::kLfoRate,
         Patch::Metadata::Param{
-            .displayName = "LFO Rt", .defaultValue = 1.f,
+            .displayName = "LFO Rate", .defaultValue = 1.f,
             .minValue = 0.01f, .maxValue = 20.f,
             .editCurve = Patch::Metadata::Param::Curve::kExponential,
             .valueFormatter = freq },
         S(P::kLfoRate));
     H.addParam((int)P::kLfoWave,
         Patch::Metadata::Param{
-            .displayName = "LFO Wv", .defaultValue = 0.f,
+            .displayName = "LFO Wave", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 3.f,
             .isEnum = true, .valueFormatter = lfoWaveFmt },
         S(P::kLfoWave));
     H.addParam((int)P::kLfoReset,
         Patch::Metadata::Param{
-            .displayName = "LFO Rst", .defaultValue = 0.f,
+            .displayName = "LFO Reset", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 1.f,
             .valueFormatter = pct },
         S(P::kLfoReset));
@@ -726,7 +726,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
         S(P::kLfoPdAsym));
     H.addParam((int)P::kLfoShpAmt,
         Patch::Metadata::Param{
-            .displayName = "LFO Shp", .defaultValue = 0.f,
+            .displayName = "LFO Shape", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 1.f,
             .valueFormatter = pct },
         S(P::kLfoShpAmt));
@@ -788,145 +788,145 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     // ── Section M: Matrix (93–116) ──
     H.addParam((int)P::kM1Dst,
         Patch::Metadata::Param{
-            .displayName = "M1 Dst", .defaultValue = 0.f,
+            .displayName = "M1 Dest.", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 118.f,
             .isEnum = true, .valueFormatter = modDstFmt },
         S(P::kM1Dst));
     H.addParam((int)P::kM1Src,
         Patch::Metadata::Param{
-            .displayName = "M1 Src", .defaultValue = 0.f,
+            .displayName = "M1 Source", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 24.f,
             .isEnum = true, .valueFormatter = modSrcFmt },
         S(P::kM1Src));
     H.addParam((int)P::kM1Amt,
         Patch::Metadata::Param{
-            .displayName = "M1 Amt", .defaultValue = 0.f,
+            .displayName = "M1 Amount", .defaultValue = 0.f,
             .minValue = -1.f, .maxValue = 1.f,
             .valueFormatter = pct },
         S(P::kM1Amt));
     H.addParam((int)P::kM2Dst,
         Patch::Metadata::Param{
-            .displayName = "M2 Dst", .defaultValue = 0.f,
+            .displayName = "M2 Dest.", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 118.f,
             .isEnum = true, .valueFormatter = modDstFmt },
         S(P::kM2Dst));
     H.addParam((int)P::kM2Src,
         Patch::Metadata::Param{
-            .displayName = "M2 Src", .defaultValue = 0.f,
+            .displayName = "M2 Source", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 24.f,
             .isEnum = true, .valueFormatter = modSrcFmt },
         S(P::kM2Src));
     H.addParam((int)P::kM2Amt,
         Patch::Metadata::Param{
-            .displayName = "M2 Amt", .defaultValue = 0.f,
+            .displayName = "M2 Amount", .defaultValue = 0.f,
             .minValue = -1.f, .maxValue = 1.f,
             .valueFormatter = pct },
         S(P::kM2Amt));
     H.addParam((int)P::kM3Dst,
         Patch::Metadata::Param{
-            .displayName = "M3 Dst", .defaultValue = 0.f,
+            .displayName = "M3 Dest.", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 118.f,
             .isEnum = true, .valueFormatter = modDstFmt },
         S(P::kM3Dst));
     H.addParam((int)P::kM3Src,
         Patch::Metadata::Param{
-            .displayName = "M3 Src", .defaultValue = 0.f,
+            .displayName = "M3 Source", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 24.f,
             .isEnum = true, .valueFormatter = modSrcFmt },
         S(P::kM3Src));
     H.addParam((int)P::kM3Amt,
         Patch::Metadata::Param{
-            .displayName = "M3 Amt", .defaultValue = 0.f,
+            .displayName = "M3 Amount", .defaultValue = 0.f,
             .minValue = -1.f, .maxValue = 1.f,
             .valueFormatter = pct },
         S(P::kM3Amt));
     H.addParam((int)P::kM4Dst,
         Patch::Metadata::Param{
-            .displayName = "M4 Dst", .defaultValue = 0.f,
+            .displayName = "M4 Dest.", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 118.f,
             .isEnum = true, .valueFormatter = modDstFmt },
         S(P::kM4Dst));
     H.addParam((int)P::kM4Src,
         Patch::Metadata::Param{
-            .displayName = "M4 Src", .defaultValue = 0.f,
+            .displayName = "M4 Source", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 24.f,
             .isEnum = true, .valueFormatter = modSrcFmt },
         S(P::kM4Src));
     H.addParam((int)P::kM4Amt,
         Patch::Metadata::Param{
-            .displayName = "M4 Amt", .defaultValue = 0.f,
+            .displayName = "M4 Amount", .defaultValue = 0.f,
             .minValue = -1.f, .maxValue = 1.f,
             .valueFormatter = pct },
         S(P::kM4Amt));
     H.addParam((int)P::kM5Dst,
         Patch::Metadata::Param{
-            .displayName = "M5 Dst", .defaultValue = 0.f,
+            .displayName = "M5 Dest.", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 118.f,
             .isEnum = true, .valueFormatter = modDstFmt },
         S(P::kM5Dst));
     H.addParam((int)P::kM5Src,
         Patch::Metadata::Param{
-            .displayName = "M5 Src", .defaultValue = 0.f,
+            .displayName = "M5 Source", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 24.f,
             .isEnum = true, .valueFormatter = modSrcFmt },
         S(P::kM5Src));
     H.addParam((int)P::kM5Amt,
         Patch::Metadata::Param{
-            .displayName = "M5 Amt", .defaultValue = 0.f,
+            .displayName = "M5 Amount", .defaultValue = 0.f,
             .minValue = -1.f, .maxValue = 1.f,
             .valueFormatter = pct },
         S(P::kM5Amt));
     H.addParam((int)P::kM6Dst,
         Patch::Metadata::Param{
-            .displayName = "M6 Dst", .defaultValue = 0.f,
+            .displayName = "M6 Dest.", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 118.f,
             .isEnum = true, .valueFormatter = modDstFmt },
         S(P::kM6Dst));
     H.addParam((int)P::kM6Src,
         Patch::Metadata::Param{
-            .displayName = "M6 Src", .defaultValue = 0.f,
+            .displayName = "M6 Source", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 24.f,
             .isEnum = true, .valueFormatter = modSrcFmt },
         S(P::kM6Src));
     H.addParam((int)P::kM6Amt,
         Patch::Metadata::Param{
-            .displayName = "M6 Amt", .defaultValue = 0.f,
+            .displayName = "M6 Amount", .defaultValue = 0.f,
             .minValue = -1.f, .maxValue = 1.f,
             .valueFormatter = pct },
         S(P::kM6Amt));
     H.addParam((int)P::kM7Dst,
         Patch::Metadata::Param{
-            .displayName = "M7 Dst", .defaultValue = 0.f,
+            .displayName = "M7 Dest.", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 118.f,
             .isEnum = true, .valueFormatter = modDstFmt },
         S(P::kM7Dst));
     H.addParam((int)P::kM7Src,
         Patch::Metadata::Param{
-            .displayName = "M7 Src", .defaultValue = 0.f,
+            .displayName = "M7 Source", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 24.f,
             .isEnum = true, .valueFormatter = modSrcFmt },
         S(P::kM7Src));
     H.addParam((int)P::kM7Amt,
         Patch::Metadata::Param{
-            .displayName = "M7 Amt", .defaultValue = 0.f,
+            .displayName = "M7 Amount", .defaultValue = 0.f,
             .minValue = -1.f, .maxValue = 1.f,
             .valueFormatter = pct },
         S(P::kM7Amt));
     H.addParam((int)P::kM8Dst,
         Patch::Metadata::Param{
-            .displayName = "M8 Dst", .defaultValue = 0.f,
+            .displayName = "M8 Dest.", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 118.f,
             .isEnum = true, .valueFormatter = modDstFmt },
         S(P::kM8Dst));
     H.addParam((int)P::kM8Src,
         Patch::Metadata::Param{
-            .displayName = "M8 Src", .defaultValue = 0.f,
+            .displayName = "M8 Source", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 24.f,
             .isEnum = true, .valueFormatter = modSrcFmt },
         S(P::kM8Src));
     H.addParam((int)P::kM8Amt,
         Patch::Metadata::Param{
-            .displayName = "M8 Amt", .defaultValue = 0.f,
+            .displayName = "M8 Amount", .defaultValue = 0.f,
             .minValue = -1.f, .maxValue = 1.f,
             .valueFormatter = pct },
         S(P::kM8Amt));
