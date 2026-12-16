@@ -951,7 +951,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     using ET = EE::Type;
 
     auto& L = metadata.layoutFlat;
-    L.sections.resize(6);
+    L.sections.resize(7);
 
     L.sections[0].name = "Oscillator";
     L.sections[0].shortName = "Osc";
@@ -1045,13 +1045,9 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
 
 
 
-    L.sections[3].name = "Amplifier";
-    L.sections[3].shortName = "Amp";
+    L.sections[3].name = "Mixer";
+    L.sections[3].shortName = "Mix";
     L.sections[3].elements = std::vector<EE>{
-        { .type = ET::kParam, .id = (int)P::kAtk },
-        { .type = ET::kParam, .id = (int)P::kDec },
-        { .type = ET::kParam, .id = (int)P::kSus },
-        { .type = ET::kParam, .id = (int)P::kRel },
         { .type = ET::kParam, .id = (int)P::kVol },
         { .type = ET::kParam, .id = (int)P::kMixDry },
         { .type = ET::kParam, .id = (int)P::kMixSub },
@@ -1062,21 +1058,13 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
 
     };
 
-
-
-    L.sections[4].name = "Modulation";
-    L.sections[4].shortName = "Mod";
+    L.sections[4].name = "Envelope";
+    L.sections[4].shortName = "Env";
     L.sections[4].elements = std::vector<EE>{
-        { .type = ET::kParam, .id = (int)P::kClkDiv },
-        { .type = ET::kParam, .id = (int)P::kModPdAmt },
-        { .type = ET::kParam, .id = (int)P::kModPdAsym },
-        { .type = ET::kParam, .id = (int)P::kLfoRate },
-        { .type = ET::kParam, .id = (int)P::kLfoWave },
-        { .type = ET::kParam, .id = (int)P::kLfoReset },
-        { .type = ET::kParam, .id = (int)P::kLfoAsym },
-        { .type = ET::kParam, .id = (int)P::kLfoPdAmt },
-        { .type = ET::kParam, .id = (int)P::kLfoPdAsym },
-        { .type = ET::kParam, .id = (int)P::kLfoShpAmt },
+        { .type = ET::kParam, .id = (int)P::kAtk },
+        { .type = ET::kParam, .id = (int)P::kDec },
+        { .type = ET::kParam, .id = (int)P::kSus },
+        { .type = ET::kParam, .id = (int)P::kRel },
         { .type = ET::kParam, .id = (int)P::kAtk1 },
         { .type = ET::kParam, .id = (int)P::kDec1 },
         { .type = ET::kParam, .id = (int)P::kSus1 },
@@ -1087,9 +1075,27 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
         { .type = ET::kParam, .id = (int)P::kRel2 },
     };
 
-    L.sections[5].name = "Matrix";
-    L.sections[5].shortName = "Matrix";
+
+
+    L.sections[5].name = "LFO";
+    L.sections[5].shortName = "LFO";
     L.sections[5].elements = std::vector<EE>{
+        { .type = ET::kParam, .id = (int)P::kLfoRate },
+        { .type = ET::kParam, .id = (int)P::kLfoWave },
+        { .type = ET::kParam, .id = (int)P::kLfoReset },
+        { .type = ET::kParam, .id = (int)P::kLfoAsym },
+        { .type = ET::kParam, .id = (int)P::kLfoPdAmt },
+        { .type = ET::kParam, .id = (int)P::kLfoPdAsym },
+        { .type = ET::kParam, .id = (int)P::kLfoShpAmt },
+
+    };
+
+    L.sections[6].name = "Matrix";
+    L.sections[6].shortName = "Matrix";
+    L.sections[6].elements = std::vector<EE>{
+        { .type = ET::kParam, .id = (int)P::kClkDiv },
+        { .type = ET::kParam, .id = (int)P::kModPdAmt },
+        { .type = ET::kParam, .id = (int)P::kModPdAsym },
         { .type = ET::kParam, .id = (int)P::kM1Dst },
         { .type = ET::kParam, .id = (int)P::kM1Src },
         { .type = ET::kParam, .id = (int)P::kM1Amt },
