@@ -14,7 +14,7 @@ namespace xbuzz {
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-static constexpr int NUM_PARAMS = 119;
+static constexpr int NUM_PARAMS = 122;
 static constexpr float TWO_PI = 6.2831853f;
 static constexpr float LOG2_RANGE = 6.2288f;
 
@@ -27,30 +27,32 @@ enum XzParam : int {
     kO2Shape = 8, kO2Asym, kO2Vol, kO2ShpT, kO2ShpAmt, kO2PdSrc, kO2PdAmt, kO2PdAsym,
     // SUB (16–24)
     kSubVol = 16, kSubShape, kSubOct, kSubAsym, kSubShpAmt, kSubPdSrc, kSubPdAmt, kSubPdAsym, kSubLPFq,
-    // XMOD (25–29)
-    kMode = 25, kColor, kInterval, kSync, kDetune,
-    // FM (30–37)
-    kFmSrc = 30, kFmIntvl, kFmIdx, kFmFb, kFmAtk, kFmDec, kFmSus, kFmRel,
-    // DRV (38–44)
-    kDrive = 38, kDrvType, kDrvMixA, kDrvMixB, kDrvMix, kCutPre, kVelDrv,
-    // POST (45–46)
-    kPostDrv = 45, kPostType,
-    // F1 (47–54)
-    kF1On = 47, kF1Freq, kF1Width, kF1Mode, kF1Slope, kF1Band, kF1Ring, kF1Drv,
-    // F2 (55–63)
-    kF2On = 55, kF2SerPar, kF2Freq, kF2Width, kF2Mode, kF2Slope, kF2Band, kF2Ring, kF2Drv,
-    // AMP (64–70)
-    kAtk = 64, kDec, kSus, kRel, kVol, kNorm, kGlide,
-    // MIXER (71–74)
-    kMixDry = 71, kMixSub, kMixF1, kMixF2,
-    // MOD (75–92)
-    kClkDiv = 75, kModPdAmt, kModPdAsym,
+    // NOISE (25–27)
+    kNoiseVol = 25, kNoiseFreq, kNoiseFilter,
+    // XMOD (28–32)
+    kMode = 28, kColor, kInterval, kSync, kDetune,
+    // FM (33–40)
+    kFmSrc = 33, kFmIntvl, kFmIdx, kFmFb, kFmAtk, kFmDec, kFmSus, kFmRel,
+    // DRV (41–47)
+    kDrive = 41, kDrvType, kDrvMixA, kDrvMixB, kDrvMix, kCutPre, kVelDrv,
+    // POST (48–49)
+    kPostDrv = 48, kPostType,
+    // F1 (50–57)
+    kF1On = 50, kF1Freq, kF1Width, kF1Mode, kF1Slope, kF1Band, kF1Ring, kF1Drv,
+    // F2 (58–66)
+    kF2On = 58, kF2SerPar, kF2Freq, kF2Width, kF2Mode, kF2Slope, kF2Band, kF2Ring, kF2Drv,
+    // AMP (67–73)
+    kAtk = 67, kDec, kSus, kRel, kVol, kNorm, kGlide,
+    // MIXER (74–77)
+    kMixDry = 74, kMixSub, kMixF1, kMixF2,
+    // MOD (78–95)
+    kClkDiv = 78, kModPdAmt, kModPdAsym,
     kLfoRate, kLfoWave,
     kLfoReset, kLfoAsym, kLfoPdAmt, kLfoPdAsym, kLfoShpAmt,
     kAtk1, kDec1, kSus1, kRel1,
     kAtk2, kDec2, kSus2, kRel2,
-    // MATRIX (93–116)
-    kM1Dst = 93, kM1Src, kM1Amt,
+    // MATRIX (96–119)
+    kM1Dst = 96, kM1Src, kM1Amt,
     kM2Dst, kM2Src, kM2Amt,
     kM3Dst, kM3Src, kM3Amt,
     kM4Dst, kM4Src, kM4Amt,
@@ -58,8 +60,8 @@ enum XzParam : int {
     kM6Dst, kM6Src, kM6Amt,
     kM7Dst, kM7Src, kM7Amt,
     kM8Dst, kM8Src, kM8Amt,
-    // F3 (117–118)
-    kF3Freq = 117, kF3Res,
+    // F3 (120–121)
+    kF3Freq = 120, kF3Res,   
 };
 
 // ─── Bounds ──────────────────────────────────────────────────────────────────
@@ -71,7 +73,9 @@ static constexpr float kLo[NUM_PARAMS] = {
     0, -1, 0, 0, 0, 0, 0, -1,
     // SUB
     0, 0, 0, -1, 0, 0, 0, -1, 40,
-    // XMOD
+    // NOISE
+    0, 40, -1,
+    // XMOD   
     0, 0, -24, 0, -50,
     // FM
     0, -24, -1, 0, 0, 0, 0, 0,
@@ -107,6 +111,8 @@ static constexpr float kHi[NUM_PARAMS] = {
     1, 1, 1, 10, 1, 26, 1, 1,
     // SUB
     1, 1, 1, 1, 1, 26, 1, 1, 2000,
+    // NOISE
+    1, 3000, 1,
     // XMOD
     16, 1, 24, 1, 50,
     // FM
@@ -142,7 +148,8 @@ static constexpr std::array<const char*, NUM_PARAMS> kNames = {
     "O1 Shape","O1 Asym","Vol 1","Shp T","Shp Amt","PD Src","PD Amt","PD Asym",
     "O2 Shape","O2 Asym","Vol 2","Shp T","Shp Amt","PD Src","PD Amt","PD Asym",
     "Sub Vol","Sub Shp","Sub Oct","Sub Asym","Sub Shp","Sub PD","Sub PD A","Sub PD S","Sub LP",
-    "Mode","Color","Intvl","Sync","Detune",
+    "Noise Vol","Noise Fq","Noise Filt",
+    "Mode","Color","Intvl","Sync","Detune",   
     "FM Src","FM Intvl","FM Idx","FM Fb","FM Atk","FM Dec","FM Sus","FM Rel",
     "Drive","Type","Mix A","Mix B","Mix","Cut>Pre","Vel>Drv",
     "Post","Post T",
@@ -699,6 +706,22 @@ struct OnePoleLP {
     }
 };
 
+// ─── One-Pole HP ─────────────────────────────────────────────────────────────
+
+struct OnePoleHP {
+    float y = 0.0f, coeff = 0.0f, cachedFreq = -1.0f;
+    inline void reset() { y = 0.0f; }
+    inline float process(float x, float freq, float invSr) {
+        if (freq != cachedFreq) {
+            cachedFreq = freq;
+            coeff = 1.0f - std::exp(-TWO_PI * freq * invSr);
+        }
+        y += coeff * (x - y);
+        return x - y;
+    }
+};
+   
+
 // ─── F3EQ (peaking/notch) ───────────────────────────────────────────────────
 
 struct F3EQ {
@@ -822,6 +845,7 @@ public:
         param[kO1Shape] = 0.66f;  param[kO1Vol] = 1.0f;
         param[kO2Shape] = 0.66f;  param[kO2Vol] = 1.0f;
         param[kSubVol] = 0.5f;
+        param[kNoiseFreq] = 2000.0f;
         param[kMode] = 0.0f;      param[kColor] = 0.5f;
         param[kInterval] = 12.0f;
         param[kF1On] = 1.0f;      param[kF1Freq] = 3000.0f;
@@ -854,7 +878,7 @@ public:
         lfoPhase = 0.0f;
         cPrev = mPrev = 0.0f;
         reduxHold = 0.0f;
-        subLp.reset(); f3a.reset(); f3b.reset(); f3c.reset(); f3eq.reset();
+        subLp.reset(); noiseHp.reset(); noiseLp.reset(); f3a.reset(); f3b.reset(); f3c.reset(); f3eq.reset();   
         EnvTrigger(ampEnv);
         EnvTrigger(fmEnv);
         EnvTrigger(modEnv1);
@@ -1044,8 +1068,24 @@ public:
             float cLv = cRaw * p[kO1Vol];
             float mLv = mRaw * p[kO2Vol];
 
+            // ── Noise ──
+            float noiseOut = 0.0f;
+            if (p[kNoiseVol] > 0.001f) {
+                float white = (float)(rand() & 0xFFFF) / 32768.0f - 1.0f;
+                float filt = p[kNoiseFilter];
+                if (std::abs(filt) < 0.01f) {
+                    noiseOut = white * p[kNoiseVol];
+                } else if (filt > 0.0f) {
+                    float hp = noiseHp.process(white, p[kNoiseFreq], invSr);
+                    noiseOut = (white * (1.0f - filt) + hp * filt) * p[kNoiseVol];
+                } else {
+                    float lp = noiseLp.process(white, p[kNoiseFreq], invSr);
+                    noiseOut = (white * (1.0f + filt) + lp * (-filt)) * p[kNoiseVol];
+                }
+            }
+
             // ── Xmod ──
-            float xmodOut = Xmod((int)std::lround(p[kMode]), cLv, mLv, p[kColor]);
+            float xmodOut = Xmod((int)std::lround(p[kMode]), cLv, mLv, p[kColor]);   
 
             // ── Sub ──
             float subOut = 0.0f;
@@ -1062,7 +1102,7 @@ public:
             }
 
             // ── Main Drive ──
-            float mainSig = xmodOut;
+            float mainSig = xmodOut + noiseOut;   
             if (driveAct) {
                 float drvAmt = p[kDrive];
                 drvAmt += p[kVelDrv] * velocity * 0.5f;
@@ -1232,7 +1272,9 @@ inline float getPdVal(int src, float mPrev, float clkDiv) {
     F3EQ f3eq;
     DriveCache driveCache;
     OnePoleLP subLp;
-};
+    OnePoleHP noiseHp;
+    OnePoleLP noiseLp;
+};   
 
 } // namespace xbuzz
 #endif // XBUZZ_DSP_H   
