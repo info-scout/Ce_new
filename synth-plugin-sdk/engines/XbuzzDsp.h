@@ -950,8 +950,25 @@ public:
             lfoPhase += p[kLfoRate] * invSr;
             if (lfoPhase >= 1.0f) lfoPhase -= 1.0f;
 
-            float lfoOut = lfoWave(lfoPhase, p[kLfoWave]);
-            float lfoClk = lfoWave(lfoPhase * clkDiv, p[kLfoWave]); 
+            float lfoPh = lfoPhase;
+            if (p[kLfoPdAmt] > 0.001f)
+                lfoPh = pdWarpPhase(lfoPh, p[kLfoPdAmt], p[kLfoPdAsym], 0.0f);
+
+            float lfoOut = lfoWave(lfoPh, p[kLfoWave]);
+            float lfoClk = lfoWave(lfoPh * clkDiv, p[kLfoWave]);
+
+            if (p[kLfoAsym] != 0.0f) {
+                lfoOut = lfoOut * (1.0f + p[kLfoAsym]) - p[kLfoAsym];
+                lfoClk = lfoClk * (1.0f + p[kLfoAsym]) - p[kLfoAsym];
+            }
+            if (p[kLfoShpAmt] > 0.001f) {
+                lfoOut = ShaperTanh(lfoOut, p[kLfoShpAmt]);
+                lfoClk = ShaperTanh(lfoClk, p[kLfoShpAmt]);
+            }
+            if (p[kLfoReset] > 0.5f) {
+                lfoOut = 0.0f;
+                lfoClk = 0.0f;
+            }   
 
             // ── Freqs ──
             const float carrierFreq = 440.0f * fastPow2((glideNote - 69.0f) / 12.0f);
