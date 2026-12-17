@@ -349,7 +349,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
         H.addParam((int)P::kNoiseVol,
         Patch::Metadata::Param{
             .displayName = "Noise Vol", .defaultValue = 0.f,
-            .minValue = 0.f, .maxValue = 1.f,
+            .minValue = 0.f, .maxValue = 2.f,
             .valueFormatter = pct },
         S(P::kNoiseVol));
     H.addParam((int)P::kNoiseFreq,
