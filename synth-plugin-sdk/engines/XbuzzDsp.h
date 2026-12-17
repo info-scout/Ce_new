@@ -882,7 +882,7 @@ public:
             ? (1.0f / (param[kGlide] * sampleRate))
             : 1.0f;
 
-        const bool f1Active  = param[kMixF1] > 0.001f && param[kF1On] > 0.5f;
+        const bool f1Active  = param[kF1On] > 0.5f;   
         const bool f2Active  = param[kMixF2] > 0.001f && param[kF2On] > 0.5f;
         const bool driveAct  = param[kDrive] > 0.001f;
         const bool postAct   = param[kPostDrv] > 0.001f;
