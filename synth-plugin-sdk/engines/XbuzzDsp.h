@@ -102,15 +102,15 @@ static constexpr float kLo[NUM_PARAMS] = {
 
 static constexpr float kHi[NUM_PARAMS] = {
     // OSC1
-    1, 1, 1, 10, 1, 24, 1, 1,
+    1, 1, 1, 10, 1, 26, 1, 1,
     // OSC2
-    1, 1, 1, 10, 1, 24, 1, 1,
+    1, 1, 1, 10, 1, 26, 1, 1,
     // SUB
-    1, 1, 1, 1, 1, 24, 1, 1, 2000,
+    1, 1, 1, 1, 1, 26, 1, 1, 2000,
     // XMOD
     16, 1, 24, 1, 50,
     // FM
-    24, 24, 1, 0.8f, 0.1f, 4, 1, 4,
+    26, 24, 1, 0.8f, 0.1f, 4, 1, 4,
     // DRV
     1, 15, 15, 15, 1, 1, 1,
     // POST
@@ -130,8 +130,8 @@ static constexpr float kHi[NUM_PARAMS] = {
     1, 4, 1, 2,
     1, 4, 1, 2,
     // MATRIX
-    NUM_PARAMS-1, 24, 1,  NUM_PARAMS-1, 24, 1,  NUM_PARAMS-1, 24, 1,  NUM_PARAMS-1, 24, 1,
-    NUM_PARAMS-1, 24, 1,  NUM_PARAMS-1, 24, 1,  NUM_PARAMS-1, 24, 1,  NUM_PARAMS-1, 24, 1,
+    NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,
+    NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,
     // F3
     3000, 1,
 };
@@ -168,7 +168,7 @@ static constexpr std::array<const char*, NUM_PARAMS> kNames = {
 
 // ─── Mod Source Names ────────────────────────────────────────────────────────
 
-static constexpr std::array<const char*, 25> kSrcNames = {
+static constexpr std::array<const char*, 27> kSrcNames = {
     "None","Vel","Time","Note",
     "C Out","M Out","Xmod","C×M",
     "Sub","Drv Out",
@@ -178,6 +178,7 @@ static constexpr std::array<const char*, 25> kSrcNames = {
     "Amp Env","Osc LFO",
     "C LFO","M LFO","Sub LFO",
     "Env 1","Env 2",
+    "LFO","LFO Clk",
 };
 
 // ─── Fast Math ───────────────────────────────────────────────────────────────
@@ -770,6 +771,7 @@ struct ModCtx {
     float ampEnv, oscLfo;
     float cLfo, mLfo, subLfo;
     float modEnv1, modEnv2;
+    float lfoOut, lfoClk;
 };
 
 inline float getModSource(int id, const ModCtx& ctx) {
@@ -799,6 +801,8 @@ inline float getModSource(int id, const ModCtx& ctx) {
         case 22: return ctx.subLfo;
         case 23: return ctx.modEnv1;
         case 24: return ctx.modEnv2;
+        case 25: return ctx.lfoOut;
+        case 26: return ctx.lfoClk;
         default: return 0.0f;
     }
 }
@@ -904,7 +908,7 @@ public:
                     float amt = p[base + 2];
                     if (std::abs(amt) < 0.001f) continue;
                     int dst = std::clamp((int)std::lround(p[base]), 0, NUM_PARAMS - 1);
-                    int src = std::clamp((int)std::lround(p[base + 1]), 0, 24);
+                    int src = std::clamp((int)std::lround(p[base + 1]), 0, 26);
                     if (src == 0) continue;
                     float srcVal = getModSource(src, prevCtx);
                     if (p[kModPdAmt] > 0.001f) {
@@ -946,6 +950,9 @@ public:
             lfoPhase += p[kLfoRate] * invSr;
             if (lfoPhase >= 1.0f) lfoPhase -= 1.0f;
 
+            float lfoOut = lfoWave(lfoPhase, p[kLfoWave]);
+            float lfoClk = lfoWave(lfoPhase * clkDiv, p[kLfoWave]); 
+
             // ── Freqs ──
             const float carrierFreq = 440.0f * fastPow2((glideNote - 69.0f) / 12.0f);
             const float modFreq     = 440.0f * fastPow2((glideNote + p[kInterval] - 69.0f) / 12.0f)
@@ -977,7 +984,7 @@ public:
                 p[kO2Shape], p[kO2Asym],
                 (int)std::lround(p[kO2ShpT]), p[kO2ShpAmt],
                 p[kO2PdAmt], p[kO2PdAsym],
-                getPdVal((int)std::lround(p[kO2PdSrc]), mPrev));
+                 getPdVal((int)std::lround(p[kO2PdSrc]), mPrev, clkDiv));
             mPrev = mRaw;
 
             // ── Carrier phase (with FM) ──
@@ -1013,7 +1020,7 @@ public:
                 p[kO1Shape], p[kO1Asym],
                 (int)std::lround(p[kO1ShpT]), p[kO1ShpAmt],
                 p[kO1PdAmt], p[kO1PdAsym],
-                getPdVal((int)std::lround(p[kO1PdSrc]), mPrev));
+                 getPdVal((int)std::lround(p[kO1PdSrc]), mPrev, clkDiv));
             cPrev = cRaw;
 
             // ── Volumes ──
@@ -1030,7 +1037,7 @@ public:
                 subPhase += subFreq * invSr;
                 if (subPhase >= 1.0f) subPhase -= 1.0f;
 
-                float subPdVal = getPdVal((int)std::lround(p[kSubPdSrc]), mPrev);
+                float subPdVal = getPdVal((int)std::lround(p[kSubPdSrc]), mPrev, clkDiv);
                 float subRaw = OscPHD(subPhase, p[kSubShape], p[kSubAsym],
                                       0, p[kSubShpAmt],
                                       p[kSubPdAmt], p[kSubPdAsym], subPdVal);
@@ -1155,28 +1162,31 @@ public:
                 ctx.subLfo = fastSine(subPhase * TWO_PI * clkDiv);
                 ctx.modEnv1 = modEnv1.level;
                 ctx.modEnv2 = modEnv2.level;
-                prevCtx = ctx;
+                ctx.lfoOut = lfoOut;
+                ctx.lfoClk = lfoClk;
+                prevCtx = ctx;   
             }
 
             out[i] = std::isfinite(mixed) ? std::clamp(mixed, -1.0f, 1.0f) : 0.0f;
         }
     }
-
 private:
-    inline float getPdVal(int src, float mPrev) {
-        switch (src) {
-            case 3:  return mPrev;
-            case 19: return fastSine(slowPhase * TWO_PI);
-            case 2:  return timePhase;
-            case 1:  return velocity;
-            case 18: return ampEnv.level;
-            case 4:  return cPrev;
-            case 5:  return mPrev;
-            case 23: return modEnv1.level;
-            case 24: return modEnv2.level;
-            default: return 0.0f;
-        }
+inline float getPdVal(int src, float mPrev, float clkDiv) {
+    switch (src) {
+        case 3:  return mPrev;
+        case 19: return fastSine(slowPhase * TWO_PI);
+        case 2:  return timePhase;
+        case 1:  return velocity;
+        case 18: return ampEnv.level;
+        case 4:  return cPrev;
+        case 5:  return mPrev;
+        case 23: return modEnv1.level;
+        case 24: return modEnv2.level;
+        case 25: return lfoWave(lfoPhase, p[kLfoWave]);
+        case 26: return lfoWave(lfoPhase * clkDiv, p[kLfoWave]);
+        default: return 0.0f;
     }
+}   
 
     float param[NUM_PARAMS];
     float paramBase[NUM_PARAMS];
