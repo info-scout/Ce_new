@@ -41,27 +41,27 @@ enum XzParam : int {
     kF1On = 50, kF1Freq, kF1Width, kF1Mode, kF1Slope, kF1Band, kF1Ring, kF1Drv,
     // F2 (58–66)
     kF2On = 58, kF2SerPar, kF2Freq, kF2Width, kF2Mode, kF2Slope, kF2Band, kF2Ring, kF2Drv,
-    // AMP (67–73)
-    kAtk = 67, kDec, kSus, kRel, kVol, kNorm, kGlide,
-    // MIXER (74–77)
-    kMixDry = 74, kMixSub, kMixF1, kMixF2,
-    // MOD (78–95)
-    kClkDiv = 78, kModPdAmt, kModPdAsym,
+    // F3 (67–68)
+    kF3Freq = 67, kF3Res,
+    // AMP (69–75)
+    kAtk = 69, kDec, kSus, kRel, kVol, kNorm, kGlide,
+    // MIXER (76–79)
+    kMixDry = 76, kMixSub, kMixF1, kMixF2,
+    // MOD (80–97)
+    kClkDiv = 80, kModPdAmt, kModPdAsym,
     kLfoRate, kLfoWave,
     kLfoReset, kLfoAsym, kLfoPdAmt, kLfoPdAsym, kLfoShpAmt,
     kAtk1, kDec1, kSus1, kRel1,
     kAtk2, kDec2, kSus2, kRel2,
-    // MATRIX (96–119)
-    kM1Dst = 96, kM1Src, kM1Amt,
+    // MATRIX (98–121)
+    kM1Dst = 98, kM1Src, kM1Amt,
     kM2Dst, kM2Src, kM2Amt,
     kM3Dst, kM3Src, kM3Amt,
     kM4Dst, kM4Src, kM4Amt,
     kM5Dst, kM5Src, kM5Amt,
     kM6Dst, kM6Src, kM6Amt,
     kM7Dst, kM7Src, kM7Amt,
-    kM8Dst, kM8Src, kM8Amt,
-    // F3 (120–121)
-    kF3Freq = 120, kF3Res,   
+    kM8Dst, kM8Src, kM8Amt,   
 };
 
 // ─── Bounds ──────────────────────────────────────────────────────────────────
@@ -87,7 +87,9 @@ static constexpr float kLo[NUM_PARAMS] = {
     0, 0, 0, -1, 0, 0, 0, 0,
     // F2
     0, 0, 0, 0, -1, 0, 0, 0, 0,
-    // AMP
+    // F3
+    20, -1,
+    // AMP   
     0, 0, 0, 0.f, 0, 0, 0,
     // MIXER
     0, 0, 0, 0,
@@ -100,8 +102,7 @@ static constexpr float kLo[NUM_PARAMS] = {
     // MATRIX
     0, 0, -1,  0, 0, -1,  0, 0, -1,  0, 0, -1,
     0, 0, -1,  0, 0, -1,  0, 0, -1,  0, 0, -1,
-    // F3
-    20, -1,
+  
 };
 
 static constexpr float kHi[NUM_PARAMS] = {
@@ -112,7 +113,7 @@ static constexpr float kHi[NUM_PARAMS] = {
     // SUB
     1, 1, 1, 1, 1, 26, 1, 1, 2000,
     // NOISE
-    1, 3000, 1,
+    2, 3000, 1,
     // XMOD
     16, 1, 24, 1, 50,
     // FM
@@ -125,7 +126,9 @@ static constexpr float kHi[NUM_PARAMS] = {
     1, 3000, 1, 1, 2, 1, 1, 1,
     // F2
     1, 1, 3000, 1, 1, 2, 1, 1, 1,
-    // AMP
+    // F3
+    3000, 1,
+    // AMP   
     1, 4, 1, 2, 2, 5, 0.5f,
     // MIXER
     1, 1, 1, 1,
@@ -138,8 +141,7 @@ static constexpr float kHi[NUM_PARAMS] = {
     // MATRIX
     NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,
     NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,
-    // F3
-    3000, 1,
+
 };
 
 // ─── Name Table ──────────────────────────────────────────────────────────────
@@ -155,7 +157,8 @@ static constexpr std::array<const char*, NUM_PARAMS> kNames = {
     "Post","Post T",
     "F1 On","F1 Fq","F1 Wdth","F1 Mode","F1 Slope","F1 +Band","F1 Ring","F1 Drv",
     "F2 On","F2 Ser","F2 Fq","F2 Wdth","F2 Mode","F2 Slope","F2 +Band","F2 Ring","F2 Drv",
-    "Atk","Dec","Sus","Rel","Vol","Norm","Glide",
+    "F3 Fq","F3 Res",
+    "Atk","Dec","Sus","Rel","Vol","Norm","Glide",   
     "Dry","Sub Vol","F1 Vol","F2 Vol",
     "Clk Div","Mod PD","Mod PD A",
     "LFO Rt","LFO Wv",
@@ -170,7 +173,7 @@ static constexpr std::array<const char*, NUM_PARAMS> kNames = {
     "M6 Dst","M6 Src","M6 Amt",
     "M7 Dst","M7 Src","M7 Amt",
     "M8 Dst","M8 Src","M8 Amt",
-    "F3 Fq","F3 Res",
+    
 };
 
 // ─── Mod Source Names ────────────────────────────────────────────────────────
