@@ -25,7 +25,11 @@ static auto onFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
 static auto octFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
     return std::lround(v) > 0 ? "\u22122" : "\u22121";
 };
-
+static auto noiseFiltFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
+    if (std::abs(v) < 0.01f) return "Off";
+    if (v > 0.0f) return fmt::format("HP {:.0f}%", v * 100.0f);
+    return fmt::format("LP {:.0f}%", -v * 100.0f);
+};   
 static auto serParFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
     if (v < 0.01f) return "Serial";
     if (v > 0.99f) return "Parallel";
@@ -342,6 +346,25 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
             .editCurve = Patch::Metadata::Param::Curve::kExponential,
             .valueFormatter = freq },
         S(P::kSubLPFq));
+        H.addParam((int)P::kNoiseVol,
+        Patch::Metadata::Param{
+            .displayName = "Noise Vol", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kNoiseVol));
+    H.addParam((int)P::kNoiseFreq,
+        Patch::Metadata::Param{
+            .displayName = "Noise Fq", .defaultValue = 2000.f,
+            .minValue = 40.f, .maxValue = 3000.f,
+            .editCurve = Patch::Metadata::Param::Curve::kExponential,
+            .valueFormatter = freq },
+        S(P::kNoiseFreq));
+    H.addParam((int)P::kNoiseFilter,
+        Patch::Metadata::Param{
+            .displayName = "Noise Filt", .defaultValue = 0.f,
+            .minValue = -1.f, .maxValue = 1.f,
+            .valueFormatter = noiseFiltFmt },
+        S(P::kNoiseFilter));   
 
     // ── Section D: Xmod (25–29) ──
     H.addParam((int)P::kMode,
@@ -981,6 +1004,9 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
         { .type = ET::kParam, .id = (int)P::kSubPdAmt },
         { .type = ET::kParam, .id = (int)P::kSubPdAsym },
         { .type = ET::kParam, .id = (int)P::kSubLPFq },
+        { .type = ET::kParam, .id = (int)P::kNoiseVol },
+        { .type = ET::kParam, .id = (int)P::kNoiseFreq },
+        { .type = ET::kParam, .id = (int)P::kNoiseFilter },   
         
         
     };
