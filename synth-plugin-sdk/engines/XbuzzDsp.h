@@ -769,7 +769,7 @@ struct LadderState {
 // ─── Comb ────────────────────────────────────────────────────────────────────
 
 struct CombState {
-    static constexpr int MAX_DLY = 1024;
+    static constexpr int MAX_DLY = 32;
     float buf[MAX_DLY] = {};
     int idx = 0;
     float fbLp[8] = {};
