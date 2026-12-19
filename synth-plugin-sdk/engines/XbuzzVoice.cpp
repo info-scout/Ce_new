@@ -86,109 +86,20 @@ static auto typeFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
 };
 
 // ── NEW: Context-sensitive F1 Mode ──
-static auto f1ModeFmt = [](const Patch& p, Patch::paramvalue_t v) -> std::string {
-    float t = p.getParamValue((int)xbuzz::XzParam::kF1Type).value_or(0.f);
-    int type = (int)std::lround(t);
-    switch (type) {
-        case 0: { static const char* n[]={"LP","BP","HP","Pk","Nch"};
-                  return n[std::clamp((int)std::lround(v),0,4)]; }
-        case 1: { static const char* n[]={"LP","BP","HP"};
-                  return n[std::clamp((int)std::lround(v),0,2)]; }
-        case 2: { static const char* n[]={"Add","Wet","Inv"};
-                  return n[std::clamp((int)std::lround(v),0,2)]; }
-        case 3: { static const char* n[]={"LP","Form","HP"};
-                  return n[std::clamp((int)std::lround(v),0,2)]; }
-        default: return "?";
-    }
+// ── Filter Mode (type-agnostic) ──
+static auto modeNumFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
+    return fmt::format("{}", (int)std::lround(v));
 };
 
-// ── NEW: Context-sensitive F2 Mode ──
-static auto f2ModeFmt = [](const Patch& p, Patch::paramvalue_t v) -> std::string {
-    float t = p.getParamValue((int)xbuzz::XzParam::kF2Type).value_or(0.f);
-    int type = (int)std::lround(t);
-    switch (type) {
-        case 0: { static const char* n[]={"LP","BP","HP","Pk","Nch"};
-                  return n[std::clamp((int)std::lround(v),0,4)]; }
-        case 1: { static const char* n[]={"LP","BP","HP"};
-                  return n[std::clamp((int)std::lround(v),0,2)]; }
-        case 2: { static const char* n[]={"Add","Wet","Inv"};
-                  return n[std::clamp((int)std::lround(v),0,2)]; }
-        case 3: { static const char* n[]={"LP","Form","HP"};
-                  return n[std::clamp((int)std::lround(v),0,2)]; }
-        default: return "?";
-    }
+// ── Filter Slope (type-agnostic) ──
+static auto slopeNumFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
+    return fmt::format("{}", (int)std::lround(v));
 };
 
-// ── NEW: Context-sensitive F1 Slope ──
-static auto f1SlopeFmt = [](const Patch& p, Patch::paramvalue_t v) -> std::string {
-    float t = p.getParamValue((int)xbuzz::XzParam::kF1Type).value_or(0.f);
-    int type = (int)std::lround(t);
-    if (type == 0) {
-        float m = p.getParamValue((int)xbuzz::XzParam::kF1Mode).value_or(0.f);
-        if ((int)std::lround(m) >= 3)
-            return fmt::format("{:.0f}%", v / 7.f * 100.f);
-        static const char* n[]={"6","12","18","24","30","36","42","48"};
-        return fmt::format("{}dB", n[std::clamp((int)std::lround(v),0,7)]);
-    }
-    if (type == 1) {
-        static const char* n[]={"6","12","18","24"};
-        return fmt::format("{}dB", n[std::clamp((int)std::lround(v),0,3)]);
-    }
-    if (type == 2)
-        return fmt::format("{}-pole", (int)std::lround(v)+1);
-    return fmt::format("Morph {:.0f}%", (v+1.f)/8.f*100.f);
-};
-
-// ── NEW: Context-sensitive F2 Slope ──
-static auto f2SlopeFmt = [](const Patch& p, Patch::paramvalue_t v) -> std::string {
-    float t = p.getParamValue((int)xbuzz::XzParam::kF2Type).value_or(0.f);
-    int type = (int)std::lround(t);
-    if (type == 0) {
-        float m = p.getParamValue((int)xbuzz::XzParam::kF2Mode).value_or(0.f);
-        if ((int)std::lround(m) >= 3)
-            return fmt::format("{:.0f}%", v / 7.f * 100.f);
-        static const char* n[]={"6","12","18","24","30","36","42","48"};
-        return fmt::format("{}dB", n[std::clamp((int)std::lround(v),0,7)]);
-    }
-    if (type == 1) {
-        static const char* n[]={"6","12","18","24"};
-        return fmt::format("{}dB", n[std::clamp((int)std::lround(v),0,3)]);
-    }
-    if (type == 2)
-        return fmt::format("{}-pole", (int)std::lround(v)+1);
-    return fmt::format("Morph {:.0f}%", (v+1.f)/8.f*100.f);
-};
-
-// ── NEW: Context-sensitive F1 Band ──
-static auto f1BandFmt = [](const Patch& p, Patch::paramvalue_t v) -> std::string {
-    float t = p.getParamValue((int)xbuzz::XzParam::kF1Type).value_or(0.f);
-    int type = (int)std::lround(t);
-    if (type == 0) {
-        float m = p.getParamValue((int)xbuzz::XzParam::kF1Mode).value_or(0.f);
-        if ((int)std::lround(m) >= 3)
-            return fmt::format("Wet {:.0f}%", v * 100.f);
-        return fmt::format("+BP {:.0f}%", v * 100.f);
-    }
-    if (type == 3)
-        return fmt::format("{} band{}", 1+(int)(v*2.f+0.5f), v > 0.7f ? "s" : "");
-    return fmt::format("Wet {:.0f}%", v * 100.f);
-};
-
-// ── NEW: Context-sensitive F2 Band ──
-static auto f2BandFmt = [](const Patch& p, Patch::paramvalue_t v) -> std::string {
-    float t = p.getParamValue((int)xbuzz::XzParam::kF2Type).value_or(0.f);
-    int type = (int)std::lround(t);
-    if (type == 0) {
-        float m = p.getParamValue((int)xbuzz::XzParam::kF2Mode).value_or(0.f);
-        if ((int)std::lround(m) >= 3)
-            return fmt::format("Wet {:.0f}%", v * 100.f);
-        return fmt::format("+BP {:.0f}%", v * 100.f);
-    }
-    if (type == 3)
-        return fmt::format("{} band{}", 1+(int)(v*2.f+0.5f), v > 0.7f ? "s" : "");
-    return fmt::format("Wet {:.0f}%", v * 100.f);
-};
-
+// ── Filter Band (type-agnostic) ──
+static auto bandPctFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
+    return fmt::format("{:.0f}%", v * 100.f);
+};   
 // ── NEW: F4 Mode ──
 static auto f4ModeFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
     static const char* n[] = {"LP","HP","Hi Shlf","Lo Shlf"};
@@ -620,13 +531,13 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     H.addParam((int)P::kF1On,
         Patch::Metadata::Param{
             .displayName = "F1 On", .defaultValue = 1.f,
-            .minValue = 20.f, .maxValue = 1.f,
+            .minValue = 0.f, .maxValue = 1.f,
             .isEnum = true, .valueFormatter = onFmt },
         S(P::kF1On));
     H.addParam((int)P::kF1Freq,
         Patch::Metadata::Param{
             .displayName = "F1 Freq", .defaultValue = 3000.f,
-            .minValue = 0.f, .maxValue = 3000.f,
+            .minValue = 20.f, .maxValue = 3000.f,
             .editCurve = Patch::Metadata::Param::Curve::kExponential,
             .valueFormatter = freq },
         S(P::kF1Freq));
@@ -640,19 +551,19 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
         Patch::Metadata::Param{
             .displayName = "F1 Mode", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 4.f,
-            .isEnum = true, .valueFormatter = f1ModeFmt },
+            .isEnum = true, .valueFormatter = modeNumFmt },
         S(P::kF1Mode));
     H.addParam((int)P::kF1Slope,
         Patch::Metadata::Param{
             .displayName = "F1 Slope", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 7.f,
-            .isEnum = true, .valueFormatter = f1SlopeFmt },
+            .isEnum = true, .valueFormatter = slopeNumFmt },
         S(P::kF1Slope));
     H.addParam((int)P::kF1Band,
         Patch::Metadata::Param{
             .displayName = "F1 Band", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 1.f,
-            .valueFormatter = f1BandFmt },
+            .valueFormatter = bandPctFmt },
         S(P::kF1Band));
     H.addParam((int)P::kF1Ring,
         Patch::Metadata::Param{
@@ -697,19 +608,19 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
         Patch::Metadata::Param{
             .displayName = "F2 Mode", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 4.f,
-            .isEnum = true, .valueFormatter = f2ModeFmt },
+            .isEnum = true, .valueFormatter = modeNumFmt },
         S(P::kF2Mode));
     H.addParam((int)P::kF2Slope,
         Patch::Metadata::Param{
             .displayName = "F2 Slope", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 7.f,
-            .isEnum = true, .valueFormatter = f2SlopeFmt },
+            .isEnum = true, .valueFormatter = slopeNumFmt },
         S(P::kF2Slope));
     H.addParam((int)P::kF2Band,
         Patch::Metadata::Param{
             .displayName = "F2 Band", .defaultValue = 0.f,
             .minValue = 0.f, .maxValue = 1.f,
-            .valueFormatter = f2BandFmt },
+            .valueFormatter = bandPctFmt },
         S(P::kF2Band));
     H.addParam((int)P::kF2Ring,
         Patch::Metadata::Param{
