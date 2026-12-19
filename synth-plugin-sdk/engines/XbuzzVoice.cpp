@@ -620,7 +620,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     H.addParam((int)P::kF1On,
         Patch::Metadata::Param{
             .displayName = "F1 On", .defaultValue = 1.f,
-            .minValue = 0.f, .maxValue = 1.f,
+            .minValue = 20.f, .maxValue = 1.f,
             .isEnum = true, .valueFormatter = onFmt },
         S(P::kF1On));
     H.addParam((int)P::kF1Freq,
@@ -683,7 +683,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     H.addParam((int)P::kF2Freq,
         Patch::Metadata::Param{
             .displayName = "F2 Freq", .defaultValue = 3000.f,
-            .minValue = 0.f, .maxValue = 3000.f,
+            .minValue = 20.f, .maxValue = 3000.f,
             .editCurve = Patch::Metadata::Param::Curve::kExponential,
             .valueFormatter = freq },
         S(P::kF2Freq));
