@@ -859,10 +859,10 @@ public:
         param[kF3Freq] = 2000.0f;
         param[kAtk] = 0.001f;     param[kDec] = 0.3f;
         param[kSus] = 0.7f;       param[kRel] = 0.1f;
-        param[kVol] = 1.0f;       param[kMixSub] = 1f;
+        param[kVol] = 1.0f;       
         param[kGlide] = 0.03f;
         param[kMixDry] = 0.0f;    param[kMixF1] = 1.0f;
-        param[kMixF2] = 1.0f;     param[kMixSub] = 1f;
+        param[kMixF2] = 1.0f;     param[kMixSub] = 1.0f;
         std::memcpy(paramBase, param, sizeof(param));
     }
 
