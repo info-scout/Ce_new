@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// XBUZZ v5.2 — 131 params, mono, Cortex-M4 @ 180 MHz
+// XBUZZ v5.1 — 119 params, mono, Cortex-M4 @ 180 MHz
 #pragma once
 #ifndef XBUZZ_DSP_H
 #define XBUZZ_DSP_H
@@ -14,7 +14,7 @@ namespace xbuzz {
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-static constexpr int NUM_PARAMS = 131;
+static constexpr int NUM_PARAMS = 122;
 static constexpr float TWO_PI = 6.2831853f;
 static constexpr float LOG2_RANGE = 6.2288f;
 
@@ -61,13 +61,7 @@ enum XzParam : int {
     kM5Dst, kM5Src, kM5Amt,
     kM6Dst, kM6Src, kM6Amt,
     kM7Dst, kM7Src, kM7Amt,
-    kM8Dst, kM8Src, kM8Amt,
-    // F1/F2 TYPE (122–123)
-    kF1Type = 122, kF2Type,
-    // F4 (124–128)
-    kF4On, kF4Freq, kF4Mode, kF4Slope, kF4Mix,
-    // F3 EQ2 (129–130)
-    kF3Freq2, kF3Res2,
+    kM8Dst, kM8Src, kM8Amt,   
 };
 
 // ─── Bounds ──────────────────────────────────────────────────────────────────
@@ -81,7 +75,7 @@ static constexpr float kLo[NUM_PARAMS] = {
     0, 0, 0, -1, 0, 0, 0, -1, 40,
     // NOISE
     0, 40, -1,
-    // XMOD
+    // XMOD   
     0, 0, -24, 0, -50,
     // FM
     0, -24, -1, 0, 0, 0, 0, 0,
@@ -90,12 +84,12 @@ static constexpr float kLo[NUM_PARAMS] = {
     // POST
     0, 0,
     // F1
-    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, -1, 0, 0, 0, 0,
     // F2
-    0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, -1, 0, 0, 0, 0,
     // F3
     20, -1,
-    // AMP
+    // AMP   
     0, 0, 0, 0.f, 0, 0, 0,
     // MIXER
     0, 0, 0, 0,
@@ -108,12 +102,7 @@ static constexpr float kLo[NUM_PARAMS] = {
     // MATRIX
     0, 0, -1,  0, 0, -1,  0, 0, -1,  0, 0, -1,
     0, 0, -1,  0, 0, -1,  0, 0, -1,  0, 0, -1,
-    // F1/F2 TYPE
-    0, 0,
-    // F4
-    0, 20, 0, 0, 0,
-    // F3 EQ2
-    20, -1,
+  
 };
 
 static constexpr float kHi[NUM_PARAMS] = {
@@ -134,12 +123,12 @@ static constexpr float kHi[NUM_PARAMS] = {
     // POST
     1, 15,
     // F1
-    1, 3000, 1, 4, 7, 1, 1, 1,
+    1, 3000, 1, 1, 2, 1, 1, 1,
     // F2
-    1, 1, 3000, 1, 4, 7, 1, 1, 1,
+    1, 1, 3000, 1, 1, 2, 1, 1, 1,
     // F3
-    12000, 1,
-    // AMP
+    3000, 1,
+    // AMP   
     1, 4, 1, 2, 2, 5, 0.5f,
     // MIXER
     1, 1, 1, 1,
@@ -152,12 +141,7 @@ static constexpr float kHi[NUM_PARAMS] = {
     // MATRIX
     NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,
     NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,
-    // F1/F2 TYPE
-    3, 3,
-    // F4
-    1, 12000, 3, 1, 1,
-    // F3 EQ2
-    12000, 1,
+
 };
 
 // ─── Name Table ──────────────────────────────────────────────────────────────
@@ -167,14 +151,14 @@ static constexpr std::array<const char*, NUM_PARAMS> kNames = {
     "O2 Shape","O2 Asym","Vol 2","Shp T","Shp Amt","PD Src","PD Amt","PD Asym",
     "Sub Vol","Sub Shp","Sub Oct","Sub Asym","Sub Shp","Sub PD","Sub PD A","Sub PD S","Sub LP",
     "Noise Vol","Noise Fq","Noise Filt",
-    "Mode","Color","Intvl","Sync","Detune",
+    "Mode","Color","Intvl","Sync","Detune",   
     "FM Src","FM Intvl","FM Idx","FM Fb","FM Atk","FM Dec","FM Sus","FM Rel",
-    "Drive","Type","Mix A","Mix B","Mix","F3>Drv","Vel>Drv",
+    "Drive","Type","Mix A","Mix B","Mix","Cut>Pre","Vel>Drv",
     "Post","Post T",
-    "F1 On","F1 Fq","F1 Wdth","F1 Mode","F1 Slope","F1 Band","F1 Ring","F1 Drv",
-    "F2 On","F2 Ser","F2 Fq","F2 Wdth","F2 Mode","F2 Slope","F2 Band","F2 Ring","F2 Drv",
+    "F1 On","F1 Fq","F1 Wdth","F1 Mode","F1 Slope","F1 +Band","F1 Ring","F1 Drv",
+    "F2 On","F2 Ser","F2 Fq","F2 Wdth","F2 Mode","F2 Slope","F2 +Band","F2 Ring","F2 Drv",
     "F3 Fq","F3 Res",
-    "Atk","Dec","Sus","Rel","Vol","Norm","Glide",
+    "Atk","Dec","Sus","Rel","Vol","Norm","Glide",   
     "Dry","Sub Vol","F1 Vol","F2 Vol",
     "Clk Div","Mod PD","Mod PD A",
     "LFO Rt","LFO Wv",
@@ -189,9 +173,7 @@ static constexpr std::array<const char*, NUM_PARAMS> kNames = {
     "M6 Dst","M6 Src","M6 Amt",
     "M7 Dst","M7 Src","M7 Amt",
     "M8 Dst","M8 Src","M8 Amt",
-    "F1 Type","F2 Type",
-    "F4 On","F4 Fq","F4 Mode","F4 Slope","F4 Mix",
-    "F3 Fq2","F3 Res2",
+    
 };
 
 // ─── Mod Source Names ────────────────────────────────────────────────────────
@@ -655,271 +637,73 @@ inline float DriveProcess(float x, float drive, int driveType,
         default: out = driveSoft(pre); break;
     }
     return out * cache.postGain;
-}
-
+}   
 // ─── SVF ─────────────────────────────────────────────────────────────────────
 
 struct SVFState {
-    float low = 0.f, band = 0.f, high = 0.f;
-    float gSmooth = 0.f, dSmooth = 0.f;
-    float drive = 0.f;
+    float low = 0.0f, band = 0.0f, high = 0.0f;
+    float freq = 0.0f, damp = 0.0f, drive = 0.0f;
+    float cachedFreqHz = -1.0f, cachedQ = -1.0f;
 
     inline void update(float freqHz, float q, float drive, float sr) {
         this->drive = drive;
-        float gT = 2.f * std::sin(3.14159265f * std::min(0.25f, freqHz / sr));
-        float qC = std::clamp(q, 0.3f, 60.f);
-        float dT = std::clamp(gT / qC, 0.f, 2.f);
-        gSmooth += 0.001f * (gT - gSmooth);
-        dSmooth += 0.001f * (dT - dSmooth);
+        if (freqHz == cachedFreqHz && q == cachedQ) return;
+        cachedFreqHz = freqHz;
+        cachedQ = q;
+        freq = 2.0f * std::sin(3.14159265f * std::min(0.25f, freqHz / sr));
+        float qC = std::clamp(q, 0.3f, 60.0f);
+        damp = std::clamp(freq / qC, 0.0f, 2.0f);
     }
 };
 
 struct SVFStage {
-    SVFState svf[8];
+    SVFState svf[3];
 
     inline float process(float in, float freq, float q,
-                         int mode, float bandAmt, int slope,
+                         float bal, float bp, int slope,
                          float drive, float selfOsc, float sr)
     {
-        if (freq < 1.f) return 0.f;
-
-        int stages;
-        if (mode >= 3) {
-            stages = 2;
-        } else {
-            stages = slope + 1;
-        }
-        if (stages > 8) stages = 8;
-
         float x = in;
-        for (int i = 0; i < stages; ++i) {
+        for (int i = 0; i <= slope; ++i) {
             svf[i].update(freq, q, drive, sr);
             float stageIn = x;
             if (i == 0 && selfOsc > 0.001f)
                 stageIn += svf[i].band * selfOsc;
-            float notch = stageIn - svf[i].dSmooth * svf[i].band;
-            svf[i].low  += svf[i].gSmooth * svf[i].band;
+            float notch = stageIn - svf[i].damp * svf[i].band;
+            svf[i].low  += svf[i].freq * svf[i].band;
             svf[i].high  = notch - svf[i].low;
-            svf[i].band += svf[i].gSmooth * svf[i].high;
-            if (svf[i].drive > 0.f)
-                svf[i].band -= svf[i].drive
-                    * svf[i].band * svf[i].band * svf[i].band;
+            svf[i].band += svf[i].freq * svf[i].high;
+            if (svf[i].drive > 0.0f)
+                svf[i].band -= svf[i].drive * svf[i].band * svf[i].band * svf[i].band;
             x = svf[i].low;
         }
-
-        SVFState& last = svf[stages - 1];
-        switch (mode) {
-            case 0:  return last.low;
-            case 1:  return last.band;
-            case 2:  return last.high;
-            case 3: {
-                float h = slope / 7.f;
-                float peak = in + h * 6.f * last.band;
-                return in * (1.f - bandAmt) + peak * bandAmt;
-            }
-            case 4: {
-                float d = slope / 7.f;
-                float nch = in - d * last.band;
-                return in * (1.f - bandAmt) + nch * bandAmt;
-            }
-            default: return last.low;
+        SVFState& last = svf[slope];
+        float lpAmt, hpAmt;
+        if (bal <= 0.0f) {
+            lpAmt = 1.0f + bal;
+            hpAmt = -bal;
+        } else {
+            lpAmt = bal;
+            hpAmt = 1.0f - bal;
         }
-    }
-};
-
-// ─── Ladder ──────────────────────────────────────────────────────────────────
-
-struct LadderState {
-    float s[4] = {0,0,0,0};
-    float coeff = 0.f, coeffTarget = 0.f;
-
-    inline float process(float in, float freq, float q,
-                         int mode, float bandAmt, int slope,
-                         float drive, float selfOsc, float sr)
-    {
-        if (freq < 1.f) return 0.f;
-
-        int n = slope + 1;
-        if (n > 4) n = 4;
-
-        coeffTarget = 1.f - std::exp(-TWO_PI * freq / sr);
-        coeff += 0.001f * (coeffTarget - coeff);
-
-        float fb = q * 0.001f + selfOsc * 0.9f;
-        float g  = 1.f + drive * 4.f;
-        float x = in + s[n-1] * fb;
-
-        for (int i = 0; i < n; ++i) {
-            float a = x / (1.f + std::abs(x) * (g - 1.f));
-            s[i] += coeff * (a - s[i]);
-            x = s[i];
-        }
-
-        float out;
-        switch (mode) {
-            case 0:  out = s[n-1];           break;
-            case 1:  out = s[n-2] - s[n-1];  break;
-            case 2:  out = in - s[0];        break;
-            default: out = s[n-1];
-        }
-        return in * (1.f - bandAmt) + out * bandAmt;
-    }
-};
-
-// ─── Comb ────────────────────────────────────────────────────────────────────
-
-struct CombState {
-    static constexpr int MAX_DLY = 32;
-    float buf[MAX_DLY] = {};
-    int idx = 0;
-    float fbLp[8] = {};
-    float fbCoeff = 0.f, fbCoeffTarget = 0.f;
-    float dlySmooth = 0.f;
-
-    inline float process(float in, float freq, float q,
-                         int mode, float bandAmt, int slope,
-                         float drive, float selfOsc, float sr)
-    {
-        float dms = 20.f - (freq / 3000.f) * 19.f;
-        dms = std::clamp(dms, 1.f, 20.f);
-        float dlyTarget = dms * 0.001f * sr;
-        dlySmooth += 0.001f * (dlyTarget - dlySmooth);
-        int dly = std::min((int)dlySmooth, MAX_DLY - 1);
-        if (dly < 1) dly = 1;
-
-        float lpFreq = freq * 2.f;
-        fbCoeffTarget = 1.f - std::exp(-TWO_PI * lpFreq / sr);
-        fbCoeff += 0.001f * (fbCoeffTarget - fbCoeff);
-
-        float fb = std::clamp(q * 0.01f + selfOsc * 0.9f, 0.f, 0.95f);
-
-        int readIdx = (idx + MAX_DLY - dly) % MAX_DLY;
-        float delayed = buf[readIdx];
-
-        int fbPoles = slope + 1;
-        if (fbPoles > 8) fbPoles = 8;
-        float fbSig = delayed;
-        for (int i = 0; i < fbPoles; ++i) {
-            fbLp[i] += fbCoeff * (fbSig - fbLp[i]);
-            fbSig = fbLp[i];
-        }
-
-        if (drive > 0.001f) {
-            float g = 1.f + drive * 6.f;
-            fbSig = fbSig * g / (1.f + std::abs(fbSig * g));
-        }
-
-        buf[idx] = in + fbSig * fb;
-        idx = (idx + 1) % MAX_DLY;
-
-        float wet = buf[readIdx];
-        float out;
-        switch (mode) {
-            case 0:  out = in + wet;  break;
-            case 1:  out = wet;       break;
-            case 2:  out = in - wet;  break;
-            default: out = in + wet;
-        }
-        return in * (1.f - bandAmt) + out * bandAmt;
-    }
-};
-
-// ─── Formant ─────────────────────────────────────────────────────────────────
-
-struct FormantState {
-    SVFState svf[3];
-
-    inline float process(float in, float freq, float q,
-                         int mode, float bandAmt, int slope,
-                         float drive, float selfOsc, float sr)
-    {
-        if (freq < 1.f) return 0.f;
-
-        float t = std::clamp(
-            fastLog2(freq / 40.f) / LOG2_RANGE, 0.f, 1.f);
-        float spread = (slope + 1.f) / 8.f;
-
-        float fc[3] = {
-            300.f  + t * 600.f  * spread,
-            2800.f - t * 2000.f * spread,
-            2400.f + t * 400.f  * spread,
-        };
-
-        int n = 1 + (int)(bandAmt * 2.f + 0.5f);
-        if (n > 3) n = 3;
-
-        float sum = 0.f;
-        for (int i = 0; i < n; ++i) {
-            svf[i].update(fc[i], q, drive, sr);
-            float notch = in - svf[i].dSmooth * svf[i].band;
-            svf[i].low  += svf[i].gSmooth * svf[i].band;
-            svf[i].high  = notch - svf[i].low;
-            svf[i].band += svf[i].gSmooth * svf[i].high;
-            if (svf[i].drive > 0.f)
-                svf[i].band -= svf[i].drive
-                    * svf[i].band * svf[i].band * svf[i].band;
-            sum += svf[i].band;
-        }
-        sum *= 0.5f;
-
-        if (selfOsc > 0.001f)
-            sum += svf[0].band * selfOsc * 0.5f
-                 + svf[1].band * selfOsc * 0.3f;
-
-        float lp = svf[0].low * 0.5f;
-        float hp = (svf[0].high - svf[1].high) * 0.25f;
-        switch (mode) {
-            case 0:  sum = sum * 0.5f + lp * 0.5f; break;
-            case 2:  sum = sum * 0.5f + hp * 0.5f; break;
-            default: break;
-        }
-        return sum;
-    }
-};
-
-// ─── F4 Shelf ────────────────────────────────────────────────────────────────
-
-struct F4Shelf {
-    float lpY = 0.f, hpY = 0.f;
-    float coeff = 0.f, coeffTarget = 0.f;
-
-    inline float process(float in, float freq, int mode,
-                         float slopeAmt, float mix, float invSr)
-    {
-        if (freq < 1.f) return in;
-
-        coeffTarget = 1.f - std::exp(-TWO_PI * freq * invSr);
-        coeff += 0.001f * (coeffTarget - coeff);
-
-        int poles = (mode <= 1) ? (1 + (int)(slopeAmt * 3.f + 0.5f)) : 1;
-        if (poles > 4) poles = 4;
-
-        float l = in;
-        for (int i = 0; i < poles; ++i)
-            l += coeff * (in - l);
-        float h = in - l;
-
-        float shaped;
-        float depth = (mode >= 2) ? slopeAmt : 1.f;
-        switch (mode) {
-            case 0:  shaped = l;                    break;
-            case 1:  shaped = h;                    break;
-            case 2:  shaped = in + depth*(in - l);  break;
-            case 3:  shaped = in - depth*(in - h);  break;
-            default: shaped = in;
-        }
-        return in * (1.f - mix) + shaped * mix;
+        float total = lpAmt + hpAmt + bp;
+        if (total < 0.001f) total = 1.0f;
+        return last.low  * (lpAmt / total)
+             + last.band * (bp    / total)
+             + last.high * (hpAmt / total);
     }
 };
 
 // ─── One-Pole LP ─────────────────────────────────────────────────────────────
 
 struct OnePoleLP {
-    float y = 0.f, coeff = 0.f, coeffTarget = 0.f;
-    inline void reset() { y = 0.f; coeff = 0.f; coeffTarget = 0.f; }
+    float y = 0.0f, coeff = 0.0f, cachedFreq = -1.0f;
+    inline void reset() { y = 0.0f; }
     inline float process(float x, float freq, float invSr) {
-        coeffTarget = 1.f - std::exp(-TWO_PI * freq * invSr);
-        coeff += 0.001f * (coeffTarget - coeff);
+        if (freq != cachedFreq) {
+            cachedFreq = freq;
+            coeff = 1.0f - std::exp(-TWO_PI * freq * invSr);
+        }
         y += coeff * (x - y);
         return y;
     }
@@ -928,15 +712,18 @@ struct OnePoleLP {
 // ─── One-Pole HP ─────────────────────────────────────────────────────────────
 
 struct OnePoleHP {
-    float y = 0.f, coeff = 0.f, coeffTarget = 0.f;
-    inline void reset() { y = 0.f; coeff = 0.f; coeffTarget = 0.f; }
+    float y = 0.0f, coeff = 0.0f, cachedFreq = -1.0f;
+    inline void reset() { y = 0.0f; }
     inline float process(float x, float freq, float invSr) {
-        coeffTarget = 1.f - std::exp(-TWO_PI * freq * invSr);
-        coeff += 0.001f * (coeffTarget - coeff);
+        if (freq != cachedFreq) {
+            cachedFreq = freq;
+            coeff = 1.0f - std::exp(-TWO_PI * freq * invSr);
+        }
         y += coeff * (x - y);
         return x - y;
     }
 };
+   
 
 // ─── F3EQ (peaking/notch) ───────────────────────────────────────────────────
 
@@ -1046,11 +833,12 @@ inline float getModSource(int id, const ModCtx& ctx) {
     }
 }
 
-// ─── Width → Q ───────────────────────────────────────────────────────────────
+// ─── Width → Q (0=open/Q0.3, 1=sharp/Q60) ───────────────────────────────────
 
 inline float widthToQ(float w) {
     return 0.3f * std::exp(5.2983f * w);
-}   
+}
+
 // ─── Xbuzz Voice ─────────────────────────────────────────────────────────────
 
 class Xbuzz {
@@ -1064,19 +852,15 @@ public:
         param[kMode] = 0.0f;      param[kColor] = 0.5f;
         param[kInterval] = 12.0f;
         param[kF1On] = 1.0f;      param[kF1Freq] = 3000.0f;
-        param[kF1Mode] = 0.0f;
+        param[kF1Mode] = 1.0f;
         param[kF2On] = 0.0f;      param[kF2Freq] = 3000.0f;
-        param[kF2Mode] = 0.0f;
-        param[kF3Freq] = 12000.0f;
-        param[kF3Freq2] = 12000.0f;
-        param[kF4On] = 0.0f;
-        param[kF4Freq] = 12000.0f;
-        param[kF4Mix] = 1.0f;
+        param[kF2Mode] = 1.0f;
+        param[kF3Freq] = 2000.0f;
         param[kAtk] = 0.001f;     param[kDec] = 0.3f;
         param[kSus] = 0.7f;       param[kRel] = 0.1f;
         param[kVol] = 1.0f;
         param[kGlide] = 0.03f;
-        param[kMixDry] = 0.0f;    param[kMixF1] = 1.0f;
+        param[kMixDry] = 1.0f;    param[kMixF1] = 1.0f;
         param[kMixF2] = 1.0f;
         std::memcpy(paramBase, param, sizeof(param));
     }
@@ -1097,9 +881,7 @@ public:
         lfoPhase = 0.0f;
         cPrev = mPrev = 0.0f;
         reduxHold = 0.0f;
-        subLp.reset(); noiseHp.reset(); noiseLp.reset();
-        f3a.reset(); f3b.reset(); f3c.reset();
-        f3eq.reset(); f3eq2.reset();
+        subLp.reset(); noiseHp.reset(); noiseLp.reset(); f3a.reset(); f3b.reset(); f3c.reset(); f3eq.reset();   
         EnvTrigger(ampEnv);
         EnvTrigger(fmEnv);
         EnvTrigger(modEnv1);
@@ -1127,12 +909,16 @@ public:
             ? (1.0f / (param[kGlide] * sampleRate))
             : 1.0f;
 
-        const bool f1Active  = param[kF1On] > 0.5f;
+        const bool f1Active  = param[kF1On] > 0.5f;   
         const bool f2Active  = param[kMixF2] > 0.001f && param[kF2On] > 0.5f;
         const bool driveAct  = param[kDrive] > 0.001f;
         const bool postAct   = param[kPostDrv] > 0.001f;
         const bool subAct    = param[kSubVol] > 0.001f;
-        const bool f4Active  = param[kF4On] > 0.5f;
+        const bool f3eqAct   = std::abs(param[kF3Res]) > 0.001f;
+
+        bool anyMod = false;
+        for (int s = 0; s < 8; ++s)
+            if (std::abs(param[kM1Dst + s * 3 + 2]) >= 0.001f) { anyMod = true; break; }
 
         const float clkDiv = fastPow2(-param[kClkDiv]);
 
@@ -1157,9 +943,7 @@ public:
                         normalized = pdWarpPhase(normalized, p[kModPdAmt], p[kModPdAsym], 0.0f);
                         srcVal = normalized * 2.0f - 1.0f;
                     }
-                    if (dst == (int)kF1Freq || dst == (int)kF2Freq ||
-                        dst == (int)kF3Freq || dst == (int)kF3Freq2 ||
-                        dst == (int)kF4Freq)
+                    if (dst == (int)kF1Freq || dst == (int)kF2Freq || dst == (int)kF3Freq)
                         p[dst] = std::clamp(p[dst] * fastPow2(srcVal * amt * 8.0f), kLo[dst], kHi[dst]);
                     else
                         p[dst] = std::clamp(p[dst] + srcVal * amt * (kHi[dst] - kLo[dst]) * 0.5f, kLo[dst], kHi[dst]);
@@ -1211,7 +995,7 @@ public:
             if (p[kLfoReset] > 0.5f) {
                 lfoOut = 0.0f;
                 lfoClk = 0.0f;
-            }
+            }   
 
             // ── Freqs ──
             const float carrierFreq = 440.0f * fastPow2((glideNote - 69.0f) / 12.0f);
@@ -1304,7 +1088,7 @@ public:
             }
 
             // ── Xmod ──
-            float xmodOut = Xmod((int)std::lround(p[kMode]), cLv, mLv, p[kColor]);
+            float xmodOut = Xmod((int)std::lround(p[kMode]), cLv, mLv, p[kColor]);   
 
             // ── Sub ──
             float subOut = 0.0f;
@@ -1321,13 +1105,13 @@ public:
             }
 
             // ── Main Drive ──
-            float mainSig = xmodOut + noiseOut;
+            float mainSig = xmodOut + noiseOut;   
             if (driveAct) {
                 float drvAmt = p[kDrive];
                 drvAmt += p[kVelDrv] * velocity * 0.5f;
                 if (p[kCutPre] > 0.001f) {
                     float cutNorm = std::clamp(
-                        fastLog2(std::max(p[kF3Freq], 20.0f) / 20.0f) / 9.23f,
+                        fastLog2(std::max(p[kF1Freq], 40.0f) / 40.0f) / LOG2_RANGE,
                         0.0f, 1.0f);
                     drvAmt *= (1.0f - p[kCutPre] + p[kCutPre] * cutNorm);
                 }
@@ -1343,49 +1127,22 @@ public:
             // ── F1 ──
             float f1Out = 0.0f;
             if (f1Active) {
-                int f1Type = (int)std::lround(p[kF1Type]);
-                float q1 = widthToQ(p[kF1Width]);
-                int mode1 = (int)std::lround(p[kF1Mode]);
-                int slope1 = (int)std::lround(p[kF1Slope]);
-                switch (f1Type) {
-                    case 0: f1Out = svf1.process(mainSig, p[kF1Freq], q1,
-                                mode1, p[kF1Band], slope1,
-                                p[kF1Drv], p[kF1Ring], sampleRate); break;
-                    case 1: f1Out = lad1.process(mainSig, p[kF1Freq], q1,
-                                mode1, p[kF1Band], slope1,
-                                p[kF1Drv], p[kF1Ring], sampleRate); break;
-                    case 2: f1Out = cmb1.process(mainSig, p[kF1Freq], q1,
-                                mode1, p[kF1Band], slope1,
-                                p[kF1Drv], p[kF1Ring], sampleRate); break;
-                    case 3: f1Out = frm1.process(mainSig, p[kF1Freq], q1,
-                                mode1, p[kF1Band], slope1,
-                                p[kF1Drv], p[kF1Ring], sampleRate); break;
-                }
+                float q1   = widthToQ(p[kF1Width]);
+                float bal1 = p[kF1Mode];
+                f1Out = svfStage1.process(mainSig, p[kF1Freq], q1,
+                                           bal1, p[kF1Band], (int)std::lround(p[kF1Slope]),
+                                           p[kF1Drv], p[kF1Ring], sampleRate);
             }
 
             // ── F2 ──
             float f2Out = 0.0f;
             if (f2Active) {
-                int f2Type = (int)std::lround(p[kF2Type]);
-                float q2 = widthToQ(p[kF2Width]);
-                int mode2 = (int)std::lround(p[kF2Mode]);
-                int slope2 = (int)std::lround(p[kF2Slope]);
-                float f2In = f1Out * (1.0f - p[kF2SerPar])
-                           + mainSig * p[kF2SerPar];
-                switch (f2Type) {
-                    case 0: f2Out = svf2.process(f2In, p[kF2Freq], q2,
-                                mode2, p[kF2Band], slope2,
-                                p[kF2Drv], p[kF2Ring], sampleRate); break;
-                    case 1: f2Out = lad2.process(f2In, p[kF2Freq], q2,
-                                mode2, p[kF2Band], slope2,
-                                p[kF2Drv], p[kF2Ring], sampleRate); break;
-                    case 2: f2Out = cmb2.process(f2In, p[kF2Freq], q2,
-                                mode2, p[kF2Band], slope2,
-                                p[kF2Drv], p[kF2Ring], sampleRate); break;
-                    case 3: f2Out = frm2.process(f2In, p[kF2Freq], q2,
-                                mode2, p[kF2Band], slope2,
-                                p[kF2Drv], p[kF2Ring], sampleRate); break;
-                }
+                float q2   = widthToQ(p[kF2Width]);
+                float bal2 = p[kF2Mode];
+                float f2In = f1Out * (1.0f - p[kF2SerPar]) + mainSig * p[kF2SerPar];
+                f2Out = svfStage2.process(f2In, p[kF2Freq], q2,
+                                           bal2, p[kF2Band], (int)std::lround(p[kF2Slope]),
+                                           p[kF2Drv], p[kF2Ring], sampleRate);
             }
 
             // ── Normalization ──
@@ -1427,26 +1184,16 @@ public:
                                       driveCache);
             }
 
-            // ── F4 ──
-            if (f4Active) {
-                mixed = f4.process(mixed, p[kF4Freq],
-                    (int)std::lround(p[kF4Mode]),
-                    p[kF4Slope], p[kF4Mix], invSr);
-            }
-
             // ── Amp ──
             mixed *= ampEnv.level * p[kVol] * velocity;
 
-            // ── F3: 3×LP + 2 peak/notch ──
-            const float f3Freq = std::clamp(p[kF3Freq], 20.0f, 12000.0f);
-            const float f3Freq2 = std::clamp(p[kF3Freq2], 20.0f, 12000.0f);
+            // ── F3: 3× OnePoleLP + optional peaking/notch ──
+            const float f3Freq = std::clamp(p[kF3Freq], 20.0f, 3000.0f);
             mixed = f3a.process(mixed, f3Freq, invSr);
             mixed = f3b.process(mixed, f3Freq, invSr);
             mixed = f3c.process(mixed, f3Freq, invSr);
-            if (std::abs(p[kF3Res]) > 0.001f)
+            if (f3eqAct)
                 mixed = f3eq.process(mixed, f3Freq, p[kF3Res], sampleRate);
-            if (std::abs(p[kF3Res2]) > 0.001f)
-                mixed = f3eq2.process(mixed, f3Freq2, p[kF3Res2], sampleRate);
 
             // ── Store sources for next sample ──
             {
@@ -1460,14 +1207,14 @@ public:
                 ctx.cTimesM = cRaw * mRaw;
                 ctx.subOut = subOut;
                 ctx.driveOut = mainSig;
-                ctx.f1Fn = std::clamp(p[kF1Freq] / 3000.0f, 0.0f, 1.0f);
-                ctx.f2Fn = std::clamp(p[kF2Freq] / 3000.0f, 0.0f, 1.0f);
-                ctx.f1LP = svf1.svf[std::clamp((int)std::lround(p[kF1Slope]), 0, 7)].low;
-                ctx.f1BP = svf1.svf[std::clamp((int)std::lround(p[kF1Slope]), 0, 7)].band;
-                ctx.f1HP = svf1.svf[std::clamp((int)std::lround(p[kF1Slope]), 0, 7)].high;
-                ctx.f2LP = svf2.svf[std::clamp((int)std::lround(p[kF2Slope]), 0, 7)].low;
-                ctx.f2BP = svf2.svf[std::clamp((int)std::lround(p[kF2Slope]), 0, 7)].band;
-                ctx.f2HP = svf2.svf[std::clamp((int)std::lround(p[kF2Slope]), 0, 7)].high;
+                ctx.f1Fn = std::clamp((p[kF1Freq] - 40.0f) / 2960.0f, 0.0f, 1.0f);
+                ctx.f2Fn = std::clamp((p[kF2Freq] - 40.0f) / 2960.0f, 0.0f, 1.0f);
+                ctx.f1LP = svfStage1.svf[std::clamp((int)std::lround(p[kF1Slope]), 0, 2)].low;
+                ctx.f1BP = svfStage1.svf[std::clamp((int)std::lround(p[kF1Slope]), 0, 2)].band;
+                ctx.f1HP = svfStage1.svf[std::clamp((int)std::lround(p[kF1Slope]), 0, 2)].high;
+                ctx.f2LP = svfStage2.svf[std::clamp((int)std::lround(p[kF2Slope]), 0, 2)].low;
+                ctx.f2BP = svfStage2.svf[std::clamp((int)std::lround(p[kF2Slope]), 0, 2)].band;
+                ctx.f2HP = svfStage2.svf[std::clamp((int)std::lround(p[kF2Slope]), 0, 2)].high;
                 ctx.ampEnv = ampEnv.level;
                 ctx.oscLfo = fastSine(slowPhase * TWO_PI);
                 ctx.cLfo = fastSine(carrierPhase * TWO_PI * clkDiv);
@@ -1477,30 +1224,29 @@ public:
                 ctx.modEnv2 = modEnv2.level;
                 ctx.lfoOut = lfoOut;
                 ctx.lfoClk = lfoClk;
-                prevCtx = ctx;
+                prevCtx = ctx;   
             }
 
             out[i] = std::isfinite(mixed) ? std::clamp(mixed, -1.0f, 1.0f) : 0.0f;
         }
     }
-
 private:
-    inline float getPdVal(int src, float mPrev, float clkDiv) {
-        switch (src) {
-            case 3:  return mPrev;
-            case 19: return fastSine(slowPhase * TWO_PI);
-            case 2:  return timePhase;
-            case 1:  return velocity;
-            case 18: return ampEnv.level;
-            case 4:  return cPrev;
-            case 5:  return mPrev;
-            case 23: return modEnv1.level;
-            case 24: return modEnv2.level;
-            case 25: return lfoWave(lfoPhase, p[kLfoWave]);
-            case 26: return lfoWave(lfoPhase * clkDiv, p[kLfoWave]);
-            default: return 0.0f;
-        }
+inline float getPdVal(int src, float mPrev, float clkDiv) {
+    switch (src) {
+        case 3:  return mPrev;
+        case 19: return fastSine(slowPhase * TWO_PI);
+        case 2:  return timePhase;
+        case 1:  return velocity;
+        case 18: return ampEnv.level;
+        case 4:  return cPrev;
+        case 5:  return mPrev;
+        case 23: return modEnv1.level;
+        case 24: return modEnv2.level;
+        case 25: return lfoWave(lfoPhase, p[kLfoWave]);
+        case 26: return lfoWave(lfoPhase * clkDiv, p[kLfoWave]);
+        default: return 0.0f;
     }
+}   
 
     float param[NUM_PARAMS];
     float paramBase[NUM_PARAMS];
@@ -1524,18 +1270,14 @@ private:
     EnvState fmEnv;
     EnvState modEnv1;
     EnvState modEnv2;
-    SVFStage     svf1, svf2;
-    LadderState  lad1, lad2;
-    CombState    cmb1, cmb2;
-    FormantState frm1, frm2;
-    F4Shelf      f4;
-    OnePoleLP    f3a, f3b, f3c;
-    F3EQ         f3eq, f3eq2;
-    DriveCache   driveCache;
-    OnePoleLP    subLp;
-    OnePoleHP    noiseHp;
-    OnePoleLP    noiseLp;
-};
+    SVFStage svfStage1, svfStage2;
+    OnePoleLP f3a, f3b, f3c;
+    F3EQ f3eq;
+    DriveCache driveCache;
+    OnePoleLP subLp;
+    OnePoleHP noiseHp;
+    OnePoleLP noiseLp;
+};   
 
 } // namespace xbuzz
 #endif // XBUZZ_DSP_H   
