@@ -650,9 +650,10 @@ struct SVFState {
         if (freqHz == cachedFreqHz && q == cachedQ) return;
         cachedFreqHz = freqHz;
         cachedQ = q;
-        freq = 2.0f * std::sin(3.14159265f * std::min(0.25f, freqHz / sr));
-        float qC = std::clamp(q, 0.3f, 60.0f);
-        damp = std::clamp(freq / qC, 0.0f, 2.0f);
+    float w = 3.14159265f * std::min(0.49f, freqHz / sr);
+    freq = std::tan(w);
+    float qC = std::clamp(q, 0.3f, 60.0f);
+    damp = std::clamp(1.0f / qC, 0.0f, 2.0f);   
     }
 };
 
