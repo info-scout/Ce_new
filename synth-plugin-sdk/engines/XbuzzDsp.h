@@ -16,7 +16,7 @@ namespace xbuzz {
 
 static constexpr int NUM_PARAMS = 122;
 static constexpr float TWO_PI = 6.2831853f;
-static constexpr float LOG2_RANGE = 8.2288f;
+static constexpr float LOG2_RANGE = 9.23f;
 
 // ─── Param Enum ──────────────────────────────────────────────────────────────
 
@@ -84,9 +84,9 @@ static constexpr float kLo[NUM_PARAMS] = {
     // POST
     0, 0,
     // F1
-    0, 0, 0, -1, 0, 0, 0, 0,
+    0, 20, 0, -1, 0, 0, 0, 0,
     // F2
-    0, 0, 0, 0, -1, 0, 0, 0, 0,
+    0, 20, 0, 0, -1, 0, 0, 0, 0,
     // F3
     20, -1,
     // AMP   
@@ -1112,7 +1112,7 @@ public:
                 drvAmt += p[kVelDrv] * velocity * 0.5f;
                 if (p[kCutPre] > 0.001f) {
                     float cutNorm = std::clamp(
-                        fastLog2(std::max(p[kF1Freq], 40.0f) / 40.0f) / LOG2_RANGE,
+                        fastLog2(std::max(p[kF1Freq], 20.0f) / 40.0f) / LOG2_RANGE,
                         0.0f, 1.0f);
                     drvAmt *= (1.0f - p[kCutPre] + p[kCutPre] * cutNorm);
                 }
@@ -1208,8 +1208,8 @@ public:
                 ctx.cTimesM = cRaw * mRaw;
                 ctx.subOut = subOut;
                 ctx.driveOut = mainSig;
-                ctx.f1Fn = std::clamp((p[kF1Freq] - 40.0f) / 11960.0f, 0.0f, 1.0f);
-                ctx.f2Fn = std::clamp((p[kF2Freq] - 40.0f) / 11960.0f, 0.0f, 1.0f);
+                ctx.f1Fn = std::clamp((p[kF1Freq] - 20.0f) / 11960.0f, 0.0f, 1.0f);
+                ctx.f2Fn = std::clamp((p[kF2Freq] - 20.0f) / 11960.0f, 0.0f, 1.0f);
                 ctx.f1LP = svfStage1.svf[std::clamp((int)std::lround(p[kF1Slope]), 0, 2)].low;
                 ctx.f1BP = svfStage1.svf[std::clamp((int)std::lround(p[kF1Slope]), 0, 2)].band;
                 ctx.f1HP = svfStage1.svf[std::clamp((int)std::lround(p[kF1Slope]), 0, 2)].high;
