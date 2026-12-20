@@ -665,7 +665,7 @@ struct SVFStage {
     {
         float x = in;
         for (int i = 0; i <= slope; ++i) {
-            svf[i].update(freq, q, drive, sr);
+            svf[i].update(freq, q / (1.0f + slope), drive, sr);   
             float stageIn = x;
             if (i == 0 && selfOsc > 0.001f)
                 stageIn += svf[i].band * selfOsc;
