@@ -958,7 +958,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     H.addParam((int)P::kF3Freq,
         Patch::Metadata::Param{
             .displayName = "F3 Fq", .defaultValue = 2000.f,
-            .minValue = 20.f, .maxValue = 3000.f,
+            .minValue = 20.f, .maxValue = 12000.f,
             .editCurve = Patch::Metadata::Param::Curve::kExponential,
             .valueFormatter = freq },
         S(P::kF3Freq));
