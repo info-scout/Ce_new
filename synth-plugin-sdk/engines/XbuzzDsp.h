@@ -16,7 +16,7 @@ namespace xbuzz {
 
 static constexpr int NUM_PARAMS = 122;
 static constexpr float TWO_PI = 6.2831853f;
-static constexpr float LOG2_RANGE = 6.2288f;
+static constexpr float LOG2_RANGE = 8.2288f;
 
 // ─── Param Enum ──────────────────────────────────────────────────────────────
 
@@ -123,11 +123,11 @@ static constexpr float kHi[NUM_PARAMS] = {
     // POST
     1, 15,
     // F1
-    1, 3000, 1, 1, 2, 1, 1, 1,
+    1, 12000, 1, 1, 2, 1, 1, 1,
     // F2
-    1, 1, 3000, 1, 1, 2, 1, 1, 1,
+    1, 1, 12000, 1, 1, 2, 1, 1, 1,
     // F3
-    3000, 1,
+    12000, 1,
     // AMP   
     1, 4, 1, 2, 2, 5, 0.5f,
     // MIXER
@@ -1189,7 +1189,7 @@ public:
             mixed *= ampEnv.level * p[kVol] * velocity;
 
             // ── F3: 3× OnePoleLP + optional peaking/notch ──
-            const float f3Freq = std::clamp(p[kF3Freq], 20.0f, 3000.0f);
+            const float f3Freq = std::clamp(p[kF3Freq], 20.0f, 12000.0f);
             mixed = f3a.process(mixed, f3Freq, invSr);
             mixed = f3b.process(mixed, f3Freq, invSr);
             mixed = f3c.process(mixed, f3Freq, invSr);
@@ -1208,8 +1208,8 @@ public:
                 ctx.cTimesM = cRaw * mRaw;
                 ctx.subOut = subOut;
                 ctx.driveOut = mainSig;
-                ctx.f1Fn = std::clamp((p[kF1Freq] - 40.0f) / 2960.0f, 0.0f, 1.0f);
-                ctx.f2Fn = std::clamp((p[kF2Freq] - 40.0f) / 2960.0f, 0.0f, 1.0f);
+                ctx.f1Fn = std::clamp((p[kF1Freq] - 40.0f) / 11960.0f, 0.0f, 1.0f);
+                ctx.f2Fn = std::clamp((p[kF2Freq] - 40.0f) / 11960.0f, 0.0f, 1.0f);
                 ctx.f1LP = svfStage1.svf[std::clamp((int)std::lround(p[kF1Slope]), 0, 2)].low;
                 ctx.f1BP = svfStage1.svf[std::clamp((int)std::lround(p[kF1Slope]), 0, 2)].band;
                 ctx.f1HP = svfStage1.svf[std::clamp((int)std::lround(p[kF1Slope]), 0, 2)].high;
