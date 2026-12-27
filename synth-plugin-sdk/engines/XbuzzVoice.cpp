@@ -78,7 +78,7 @@ static auto detuneFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
 };
 
 static auto slopeFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
-    static const char* names[] = { "1-pole","2-pole","3-pole","4-pole" };
+    static const char* names[] = { "6 dB","12 dB","18 dB","24 dB" };
     int i = std::clamp((int)std::lround(v), 0, 3);
     return names[i];
 };   
