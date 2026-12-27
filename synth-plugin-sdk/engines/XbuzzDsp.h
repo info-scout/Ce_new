@@ -123,9 +123,9 @@ static constexpr float kHi[NUM_PARAMS] = {
     // POST
     1, 15,
     // F1
-    1, 12000, 1, 1, 2, 1, 1, 1,
+    1, 12000, 1, 1, 3, 1, 1, 1,
     // F2
-    1, 1, 12000, 1, 1, 2, 1, 1, 1,
+    1, 1, 12000, 1, 1, 3, 1, 1, 1,
     // F3
     12000, 1,
     // AMP   
@@ -657,7 +657,7 @@ struct SVFState {
 };
 
 struct SVFStage {
-    SVFState svf[3];
+    SVFState svf[4];
 
     inline float process(float in, float freq, float q,
                          float bal, float bp, int slope,
@@ -1209,12 +1209,12 @@ public:
                 ctx.driveOut = mainSig;
                 ctx.f1Fn = std::clamp((p[kF1Freq] - 20.0f) / 11960.0f, 0.0f, 1.0f);
                 ctx.f2Fn = std::clamp((p[kF2Freq] - 20.0f) / 11960.0f, 0.0f, 1.0f);
-                ctx.f1LP = svfStage1.svf[std::clamp((int)std::lround(p[kF1Slope]), 0, 2)].low;
-                ctx.f1BP = svfStage1.svf[std::clamp((int)std::lround(p[kF1Slope]), 0, 2)].band;
-                ctx.f1HP = svfStage1.svf[std::clamp((int)std::lround(p[kF1Slope]), 0, 2)].high;
-                ctx.f2LP = svfStage2.svf[std::clamp((int)std::lround(p[kF2Slope]), 0, 2)].low;
-                ctx.f2BP = svfStage2.svf[std::clamp((int)std::lround(p[kF2Slope]), 0, 2)].band;
-                ctx.f2HP = svfStage2.svf[std::clamp((int)std::lround(p[kF2Slope]), 0, 2)].high;
+                ctx.f1LP = svfStage1.svf[std::clamp((int)std::lround(p[kF1Slope]), 0, 3)].low;
+                ctx.f1BP = svfStage1.svf[std::clamp((int)std::lround(p[kF1Slope]), 0, 3)].band;
+                ctx.f1HP = svfStage1.svf[std::clamp((int)std::lround(p[kF1Slope]), 0, 3)].high;
+                ctx.f2LP = svfStage2.svf[std::clamp((int)std::lround(p[kF2Slope]), 0, 3)].low;
+                ctx.f2BP = svfStage2.svf[std::clamp((int)std::lround(p[kF2Slope]), 0, 3)].band;
+                ctx.f2HP = svfStage2.svf[std::clamp((int)std::lround(p[kF2Slope]), 0, 3)].high;
                 ctx.ampEnv = ampEnv.level;
                 ctx.oscLfo = fastSine(slowPhase * TWO_PI);
                 ctx.cLfo = fastSine(carrierPhase * TWO_PI * clkDiv);
