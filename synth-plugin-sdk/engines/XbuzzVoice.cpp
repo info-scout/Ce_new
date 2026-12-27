@@ -78,10 +78,10 @@ static auto detuneFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
 };
 
 static auto slopeFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
-    static const char* names[] = { "1-pole","2-pole","3-pole" };
-    int i = std::clamp((int)std::lround(v), 0, 2);
+    static const char* names[] = { "1-pole","2-pole","3-pole","4-pole" };
+    int i = std::clamp((int)std::lround(v), 0, 3);
     return names[i];
-};
+};   
 
 static auto f3ResFmt = [](const Patch&, Patch::paramvalue_t v) -> std::string {
     if (std::abs(v) < 0.01f) return "Off";
@@ -537,7 +537,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     H.addParam((int)P::kF1Slope,
         Patch::Metadata::Param{
             .displayName = "F1 Slope", .defaultValue = 0.f,
-            .minValue = 0.f, .maxValue = 2.f,
+            .minValue = 0.f, .maxValue = 3.f,
             .isEnum = true, .valueFormatter = slopeFmt },
         S(P::kF1Slope));
     H.addParam((int)P::kF1Band,
@@ -594,7 +594,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     H.addParam((int)P::kF2Slope,
         Patch::Metadata::Param{
             .displayName = "F2 Slope", .defaultValue = 0.f,
-            .minValue = 0.f, .maxValue = 2.f,
+            .minValue = 0.f, .maxValue = 3.f,
             .isEnum = true, .valueFormatter = slopeFmt },
         S(P::kF2Slope));
     H.addParam((int)P::kF2Band,
