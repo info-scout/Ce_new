@@ -656,39 +656,56 @@ struct SVFState {
     }
 };
 struct SVFStage {
-    SVFState svf[2];  // 2 sections only
+    float y1 = 0.0f, y2 = 0.0f, y3 = 0.0f, y4 = 0.0f;
+    float coeff = 0.0f;
+    float cachedFreqHz = -1.0f, cachedQ = -1.0f;
+    float drive = 0.0f;
+
+    inline void update(float freqHz, float q, float driveAmt, float sr) {
+        this->drive = driveAmt;
+        if (freqHz == cachedFreqHz && q == cachedQ) return;
+        cachedFreqHz = freqHz;
+        cachedQ = q;
+        coeff = 2.0f * std::sin(3.14159265f * std::min(0.25f, freqHz / sr));
+        float qC = std::clamp(q, 0.05f, 60.0f);
+        this->coeff = std::clamp(coeff / qC, 0.0f, 2.0f);
+    }
 
     inline float process(float in, float freq, float q,
                          float bal, float bp, int slope,
-                         float drive, float selfOsc, float sr)
+                         float driveAmt, float selfOsc, float sr)
     {
-        // Always process both sections
-        float x = in;
-        for (int i = 0; i < 2; ++i) {
-            svf[i].update(freq, (i==0) ? q : 0.3f, drive, sr);
-            float stageIn = x;
-            if (i == 0 && selfOsc > 0.001f)
-                stageIn += svf[i].band * selfOsc;
-            float notch = stageIn - svf[i].damp * svf[i].band;
-            svf[i].low  += svf[i].freq * svf[i].band;
-            svf[i].high  = notch - svf[i].low;
-            svf[i].band += svf[i].freq * svf[i].high;
-            if (svf[i].drive > 0.0f)
-                svf[i].band -= svf[i].drive * svf[i].band * svf[i].band * svf[i].band;
-            x = svf[i].low;
-        }
+        update(freq, q, driveAmt, sr);
+        float c = coeff;
 
-        // Select LP tap by slope (Serum-style)
+        float fb = 0.0f;
+        if (selfOsc > 0.001f)
+            fb = y4 * selfOsc;
+
+        float x = in + fb;
+
+        y1 += c * (x - y1);
+        if (drive > 0.0f) y1 -= drive * y1 * y1 * y1;
+
+        y2 += c * (y1 - y2);
+        if (drive > 0.0f) y2 -= drive * y2 * y2 * y2;
+
+        y3 += c * (y2 - y3);
+        if (drive > 0.0f) y3 -= drive * y3 * y3 * y3;
+
+        y4 += c * (y3 - y4);
+        if (drive > 0.0f) y4 -= drive * y4 * y4 * y4;
+
         float lpOut;
         switch (slope) {
-            case 0:  lpOut = svf[0].band; break;  // 6 dB
-            case 1:  lpOut = svf[0].low;  break;  // 12 dB
-            case 2:  lpOut = svf[1].band; break;  // 18 dB
-            default: lpOut = svf[1].low;  break;  // 24 dB
+            case 0:  lpOut = y1; break;
+            case 1:  lpOut = y2; break;
+            case 2:  lpOut = y3; break;
+            default: lpOut = y4; break;
         }
 
-        // BP/HP from the section that owns this slope
-        SVFState& ref = (slope <= 1) ? svf[0] : svf[1];
+        float hpOut = in - y1;
+        float bpOut = y1 - y2;
 
         float lpAmt, hpAmt;
         if (bal <= 0.0f) {
@@ -700,9 +717,9 @@ struct SVFStage {
         }
         float total = lpAmt + hpAmt + bp;
         if (total < 0.001f) total = 1.0f;
-        return lpOut    * (lpAmt / total)
-             + ref.band * (bp    / total)
-             + ref.high * (hpAmt / total);
+        return lpOut * (lpAmt / total)
+             + bpOut * (bp    / total)
+             + hpOut * (hpAmt / total);
     }
 };   
 
@@ -1221,18 +1238,18 @@ public:
                 ctx.driveOut = mainSig;
                 ctx.f1Fn = std::clamp((p[kF1Freq] - 20.0f) / 11960.0f, 0.0f, 1.0f);
                 ctx.f2Fn = std::clamp((p[kF2Freq] - 20.0f) / 11960.0f, 0.0f, 1.0f);
-                ctx.f1LP = (p[kF1Slope] < 0.5f) ? svfStage1.svf[0].band
-         : (p[kF1Slope] < 1.5f) ? svfStage1.svf[0].low
-         : (p[kF1Slope] < 2.5f) ? svfStage1.svf[1].band
-                                 : svfStage1.svf[1].low;
-ctx.f1BP = (p[kF1Slope] <= 1.5f) ? svfStage1.svf[0].band : svfStage1.svf[1].band;
-ctx.f1HP = (p[kF1Slope] <= 1.5f) ? svfStage1.svf[0].high : svfStage1.svf[1].high;
-ctx.f2LP = (p[kF2Slope] < 0.5f) ? svfStage2.svf[0].band
-         : (p[kF2Slope] < 1.5f) ? svfStage2.svf[0].low
-         : (p[kF2Slope] < 2.5f) ? svfStage2.svf[1].band
-                                 : svfStage2.svf[1].low;
-ctx.f2BP = (p[kF2Slope] <= 1.5f) ? svfStage2.svf[0].band : svfStage2.svf[1].band;
-ctx.f2HP = (p[kF2Slope] <= 1.5f) ? svfStage2.svf[0].high : svfStage2.svf[1].high;   
+ctx.f1LP = (p[kF1Slope] < 0.5f) ? svfStage1.y1
+         : (p[kF1Slope] < 1.5f) ? svfStage1.y2
+         : (p[kF1Slope] < 2.5f) ? svfStage1.y3
+                                 : svfStage1.y4;
+ctx.f1BP = svfStage1.y1 - svfStage1.y2;
+ctx.f1HP = svfStage1.y1;
+ctx.f2LP = (p[kF2Slope] < 0.5f) ? svfStage2.y1
+         : (p[kF2Slope] < 1.5f) ? svfStage2.y2
+         : (p[kF2Slope] < 2.5f) ? svfStage2.y3
+                                 : svfStage2.y4;
+ctx.f2BP = svfStage2.y1 - svfStage2.y2;
+ctx.f2HP = svfStage2.y1;   
                 ctx.ampEnv = ampEnv.level;
                 ctx.oscLfo = fastSine(slowPhase * TWO_PI);
                 ctx.cLfo = fastSine(carrierPhase * TWO_PI * clkDiv);
