@@ -123,9 +123,9 @@ static constexpr float kHi[NUM_PARAMS] = {
     // POST
     1, 15,
     // F1
-    1, 12000, 1, 1, 3, 1, 1, 1,
+    1, 12000, 1, 1, 6, 1, 1, 1,
     // F2
-    1, 1, 12000, 1, 1, 3, 1, 1, 1,
+    1, 1, 12000, 1, 1, 6, 1, 1, 1,
     // F3
     12000, 1,
     // AMP   
@@ -900,23 +900,24 @@ public:
         paramBase[i] = param[i];
     }
 
-    void noteOn(float n, float vel) {
-        std::memcpy(param, paramBase, sizeof(param));
-        note = std::clamp(n, 0.0f, 110.0f);
-        velocity = std::clamp(vel, 0.0f, 1.0f);
-        if (!hasNote) { glideNote = note; hasNote = true; }
-        carrierPhase = 0.0f; modPhase = 0.0f; subPhase = 0.0f;
-        slowPhase = 0.0f; sagState = 0.0f;
-        lfoPhase = 0.0f;
-        cPrev = mPrev = 0.0f;
-        reduxHold = 0.0f;
-        subLp.reset(); noiseHp.reset(); noiseLp.reset(); f3a.reset(); f3b.reset(); f3c.reset(); f3eq.reset();   
-        EnvTrigger(ampEnv);
-        EnvTrigger(fmEnv);
-        EnvTrigger(modEnv1);
-        EnvTrigger(modEnv2);
-        active = true; totalSamples = 0;
-    }
+void noteOn(float n, float vel) {
+    std::memcpy(param, paramBase, sizeof(param));
+    note = std::clamp(n, 0.0f, 110.0f);
+    velocity = std::clamp(vel, 0.0f, 1.0f);
+    if (!hasNote) { glideNote = note; hasNote = true; }
+    carrierPhase = 0.0f; modPhase = 0.0f; subPhase = 0.0f;
+    slowPhase = 0.0f; sagState = 0.0f;
+    lfoPhase = 0.0f;
+    cPrev = mPrev = 0.0f;
+    reduxHold = 0.0f;
+    subLp.reset(); noiseHp.reset(); noiseLp.reset(); f3a.reset(); f3b.reset(); f3c.reset(); f3eq.reset();
+    svfStage1.reset(); svfStage2.reset();
+    EnvTrigger(ampEnv);
+    EnvTrigger(fmEnv);
+    EnvTrigger(modEnv1);
+    EnvTrigger(modEnv2);
+    active = true; totalSamples = 0;
+}   
 
     void noteOff() {
         EnvRelease(ampEnv);
