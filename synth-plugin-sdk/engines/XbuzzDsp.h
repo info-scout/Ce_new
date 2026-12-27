@@ -655,6 +655,37 @@ struct SVFState {
     damp = std::clamp(freq / qC, 0.0f, 2.0f - freq);   
     }
 };
+
+// ─── One-Pole LP ─────────────────────────────────────────────────────────────
+
+struct OnePoleLP {
+    float y = 0.0f, coeff = 0.0f, cachedFreq = -1.0f;
+    inline void reset() { y = 0.0f; }
+    inline float process(float x, float freq, float invSr) {
+        if (freq != cachedFreq) {
+            cachedFreq = freq;
+            coeff = 1.0f - std::exp(-TWO_PI * freq * invSr);
+        }
+        y += coeff * (x - y);
+        return y;
+    }
+};
+
+// ─── One-Pole HP ─────────────────────────────────────────────────────────────
+
+struct OnePoleHP {
+    float y = 0.0f, coeff = 0.0f, cachedFreq = -1.0f;
+    inline void reset() { y = 0.0f; }
+    inline float process(float x, float freq, float invSr) {
+        if (freq != cachedFreq) {
+            cachedFreq = freq;
+            coeff = 1.0f - std::exp(-TWO_PI * freq * invSr);
+        }
+        y += coeff * (x - y);
+        return x - y;
+    }
+};
+
 struct SVFStage {
     SVFState svf[2];
     OnePoleLP lp[3];
@@ -723,35 +754,7 @@ struct SVFStage {
              + last.high * (hpAmt / total);
     }
 };   
-// ─── One-Pole LP ─────────────────────────────────────────────────────────────
 
-struct OnePoleLP {
-    float y = 0.0f, coeff = 0.0f, cachedFreq = -1.0f;
-    inline void reset() { y = 0.0f; }
-    inline float process(float x, float freq, float invSr) {
-        if (freq != cachedFreq) {
-            cachedFreq = freq;
-            coeff = 1.0f - std::exp(-TWO_PI * freq * invSr);
-        }
-        y += coeff * (x - y);
-        return y;
-    }
-};
-
-// ─── One-Pole HP ─────────────────────────────────────────────────────────────
-
-struct OnePoleHP {
-    float y = 0.0f, coeff = 0.0f, cachedFreq = -1.0f;
-    inline void reset() { y = 0.0f; }
-    inline float process(float x, float freq, float invSr) {
-        if (freq != cachedFreq) {
-            cachedFreq = freq;
-            coeff = 1.0f - std::exp(-TWO_PI * freq * invSr);
-        }
-        y += coeff * (x - y);
-        return x - y;
-    }
-};
    
 
 // ─── F3EQ (peaking/notch) ───────────────────────────────────────────────────
