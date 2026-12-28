@@ -224,7 +224,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     H.addParam((int)P::kO1PdSrc,
         Patch::Metadata::Param{
             .displayName = "PD Src 1", .defaultValue = 0.f,
-            .minValue = 0.f, .maxValue = 26.f,
+            .minValue = 0.f, .maxValue = 28.f,
             .isEnum = true, .valueFormatter = modSrcFmt },
         S(P::kO1PdSrc));
     H.addParam((int)P::kO1PdAmt,
@@ -274,7 +274,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     H.addParam((int)P::kO2PdSrc,
         Patch::Metadata::Param{
             .displayName = "PD Src 2", .defaultValue = 0.f,
-            .minValue = 0.f, .maxValue = 26.f,
+            .minValue = 0.f, .maxValue = 28.f,
             .isEnum = true, .valueFormatter = modSrcFmt },
         S(P::kO2PdSrc));
     H.addParam((int)P::kO2PdAmt,
@@ -324,7 +324,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     H.addParam((int)P::kSubPdSrc,
         Patch::Metadata::Param{
             .displayName = "PD Src Sub", .defaultValue = 0.f,
-            .minValue = 0.f, .maxValue = 26.f,
+            .minValue = 0.f, .maxValue = 28.f,
             .isEnum = true, .valueFormatter = modSrcFmt },
         S(P::kSubPdSrc));
     H.addParam((int)P::kSubPdAmt,
@@ -402,7 +402,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     H.addParam((int)P::kFmSrc,
         Patch::Metadata::Param{
             .displayName = "FM Source", .defaultValue = 0.f,
-            .minValue = 0.f, .maxValue = 26.f,
+            .minValue = 0.f, .maxValue = 28.f,
             .isEnum = true, .valueFormatter = modSrcFmt },
         S(P::kFmSrc));
     H.addParam((int)P::kFmIntvl,
@@ -753,6 +753,50 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
             .minValue = 0.f, .maxValue = 1.f,
             .valueFormatter = pct },
         S(P::kLfoShpAmt));
+        // ── LFO2 ──
+    H.addParam((int)P::kLfo2Rate,
+        Patch::Metadata::Param{
+            .displayName = "LFO2 Rate", .defaultValue = 0.5f,
+            .minValue = 0.01f, .maxValue = 20.f,
+            .editCurve = Patch::Metadata::Param::Curve::kExponential,
+            .valueFormatter = freq },
+        S(P::kLfo2Rate));
+    H.addParam((int)P::kLfo2Wave,
+        Patch::Metadata::Param{
+            .displayName = "LFO2 Wave", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 3.f,
+            .isEnum = true, .valueFormatter = lfoWaveFmt },
+        S(P::kLfo2Wave));
+    H.addParam((int)P::kLfo2Reset,
+        Patch::Metadata::Param{
+            .displayName = "LFO2 Reset", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kLfo2Reset));
+    H.addParam((int)P::kLfo2Asym,
+        Patch::Metadata::Param{
+            .displayName = "LFO2 Asym", .defaultValue = 0.f,
+            .minValue = -1.f, .maxValue = 1.f,
+            .valueFormatter = asymFmt },
+        S(P::kLfo2Asym));
+    H.addParam((int)P::kLfo2PdAmt,
+        Patch::Metadata::Param{
+            .displayName = "LFO2 PD", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kLfo2PdAmt));
+    H.addParam((int)P::kLfo2PdAsym,
+        Patch::Metadata::Param{
+            .displayName = "LFO2 PD A", .defaultValue = 0.f,
+            .minValue = -1.f, .maxValue = 1.f,
+            .valueFormatter = asymFmt },
+        S(P::kLfo2PdAsym));
+    H.addParam((int)P::kLfo2ShpAmt,
+        Patch::Metadata::Param{
+            .displayName = "LFO2 Shape", .defaultValue = 0.f,
+            .minValue = 0.f, .maxValue = 1.f,
+            .valueFormatter = pct },
+        S(P::kLfo2ShpAmt));   
     H.addParam((int)P::kAtk1,
         Patch::Metadata::Param{
             .displayName = "Atk 1", .defaultValue = 0.f,
@@ -818,7 +862,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     H.addParam((int)P::kM1Src,
         Patch::Metadata::Param{
             .displayName = "M1 Source", .defaultValue = 0.f,
-            .minValue = 0.f, .maxValue = 26.f,
+            .minValue = 0.f, .maxValue = 28.f,
             .isEnum = true, .valueFormatter = modSrcFmt },
         S(P::kM1Src));
     H.addParam((int)P::kM1Amt,
@@ -836,7 +880,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     H.addParam((int)P::kM2Src,
         Patch::Metadata::Param{
             .displayName = "M2 Source", .defaultValue = 0.f,
-            .minValue = 0.f, .maxValue = 26.f,
+            .minValue = 0.f, .maxValue = 28.f,
             .isEnum = true, .valueFormatter = modSrcFmt },
         S(P::kM2Src));
     H.addParam((int)P::kM2Amt,
@@ -854,7 +898,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     H.addParam((int)P::kM3Src,
         Patch::Metadata::Param{
             .displayName = "M3 Source", .defaultValue = 0.f,
-            .minValue = 0.f, .maxValue = 26.f,
+            .minValue = 0.f, .maxValue = 28.f,
             .isEnum = true, .valueFormatter = modSrcFmt },
         S(P::kM3Src));
     H.addParam((int)P::kM3Amt,
@@ -872,7 +916,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     H.addParam((int)P::kM4Src,
         Patch::Metadata::Param{
             .displayName = "M4 Source", .defaultValue = 0.f,
-            .minValue = 0.f, .maxValue = 26.f,
+            .minValue = 0.f, .maxValue = 28.f,
             .isEnum = true, .valueFormatter = modSrcFmt },
         S(P::kM4Src));
     H.addParam((int)P::kM4Amt,
@@ -890,7 +934,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     H.addParam((int)P::kM5Src,
         Patch::Metadata::Param{
             .displayName = "M5 Source", .defaultValue = 0.f,
-            .minValue = 0.f, .maxValue = 26.f,
+            .minValue = 0.f, .maxValue = 28.f,
             .isEnum = true, .valueFormatter = modSrcFmt },
         S(P::kM5Src));
     H.addParam((int)P::kM5Amt,
@@ -908,7 +952,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     H.addParam((int)P::kM6Src,
         Patch::Metadata::Param{
             .displayName = "M6 Source", .defaultValue = 0.f,
-            .minValue = 0.f, .maxValue = 26.f,
+            .minValue = 0.f, .maxValue = 28.f,
             .isEnum = true, .valueFormatter = modSrcFmt },
         S(P::kM6Src));
     H.addParam((int)P::kM6Amt,
@@ -926,7 +970,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     H.addParam((int)P::kM7Src,
         Patch::Metadata::Param{
             .displayName = "M7 Source", .defaultValue = 0.f,
-            .minValue = 0.f, .maxValue = 26.f,
+            .minValue = 0.f, .maxValue = 28.f,
             .isEnum = true, .valueFormatter = modSrcFmt },
         S(P::kM7Src));
     H.addParam((int)P::kM7Amt,
@@ -944,7 +988,7 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
     H.addParam((int)P::kM8Src,
         Patch::Metadata::Param{
             .displayName = "M8 Source", .defaultValue = 0.f,
-            .minValue = 0.f, .maxValue = 26.f,
+            .minValue = 0.f, .maxValue = 28.f,
             .isEnum = true, .valueFormatter = modSrcFmt },
         S(P::kM8Src));
     H.addParam((int)P::kM8Amt,
@@ -1113,7 +1157,16 @@ void XzVoice::createMetadata(const Patch&, Patch::Metadata& metadata)
         { .type = ET::kParam, .id = (int)P::kLfoPdAmt },
         { .type = ET::kParam, .id = (int)P::kLfoPdAsym },
         { .type = ET::kParam, .id = (int)P::kLfoShpAmt },
+                // LFO2
+        { .type = ET::kParam, .id = (int)P::kLfo2Rate },
+        { .type = ET::kParam, .id = (int)P::kLfo2Wave },
+        { .type = ET::kParam, .id = (int)P::kLfo2Reset },
+        { .type = ET::kParam, .id = (int)P::kLfo2Asym },
+        { .type = ET::kParam, .id = (int)P::kLfo2PdAmt },
+        { .type = ET::kParam, .id = (int)P::kLfo2PdAsym },
+        { .type = ET::kParam, .id = (int)P::kLfo2ShpAmt },
 
+        
     };
 
     L.sections[6].name = "Matrix";
