@@ -14,7 +14,7 @@ namespace xbuzz {
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-static constexpr int NUM_PARAMS = 122;
+static constexpr int NUM_PARAMS = 129;
 static constexpr float TWO_PI = 6.2831853f;
 static constexpr float LOG2_RANGE = 9.23f;
 
@@ -47,21 +47,24 @@ enum XzParam : int {
     kAtk = 69, kDec, kSus, kRel, kVol, kNorm, kGlide,
     // MIXER (76–79)
     kMixDry = 76, kMixSub, kMixF1, kMixF2,
-    // MOD (80–97)
+    // MOD (80–104)
     kClkDiv = 80, kModPdAmt, kModPdAsym,
     kLfoRate, kLfoWave,
     kLfoReset, kLfoAsym, kLfoPdAmt, kLfoPdAsym, kLfoShpAmt,
+    // LFO2 (90–96)
+    kLfo2Rate = 90, kLfo2Wave, kLfo2Reset, kLfo2Asym, kLfo2PdAmt, kLfo2PdAsym, kLfo2ShpAmt,
+    // ENV1/2 (97–104)
     kAtk1, kDec1, kSus1, kRel1,
     kAtk2, kDec2, kSus2, kRel2,
-    // MATRIX (98–121)
-    kM1Dst = 98, kM1Src, kM1Amt,
+    // MATRIX (105–128)
+    kM1Dst = 105, kM1Src, kM1Amt,
     kM2Dst, kM2Src, kM2Amt,
     kM3Dst, kM3Src, kM3Amt,
     kM4Dst, kM4Src, kM4Amt,
     kM5Dst, kM5Src, kM5Amt,
     kM6Dst, kM6Src, kM6Amt,
     kM7Dst, kM7Src, kM7Amt,
-    kM8Dst, kM8Src, kM8Amt,   
+    kM8Dst, kM8Src, kM8Amt,    
 };
 
 // ─── Bounds ──────────────────────────────────────────────────────────────────
@@ -97,8 +100,12 @@ static constexpr float kLo[NUM_PARAMS] = {
     0, 0, -1,
     0.01f, 0,
     0, -1, 0, -1, 0,
+    // LFO2
+    0.01f, 0,
+    0, -1, 0, -1, 0,
+    // ENV1
     0, 0, 0, 0.01f,
-    0, 0, 0, 0.01f,
+    0, 0, 0, 0.01f,   
     // MATRIX
     0, 0, -1,  0, 0, -1,  0, 0, -1,  0, 0, -1,
     0, 0, -1,  0, 0, -1,  0, 0, -1,  0, 0, -1,
@@ -136,11 +143,13 @@ static constexpr float kHi[NUM_PARAMS] = {
     12, 1, 1,
     20.f, 3,
     1, 1, 1, 1, 1,
+    20.f, 3,
+    1, 1, 1, 1, 1,
     1, 4, 1, 2,
     1, 4, 1, 2,
     // MATRIX
-    NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,
-    NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,  NUM_PARAMS-1, 26, 1,
+    NUM_PARAMS-1, 28, 1,  NUM_PARAMS-1, 28, 1,  NUM_PARAMS-1, 28, 1,  NUM_PARAMS-1, 28, 1,
+    NUM_PARAMS-1, 28, 1,  NUM_PARAMS-1, 28, 1,  NUM_PARAMS-1, 28, 1,  NUM_PARAMS-1, 28, 1,
 
 };
 
@@ -162,7 +171,8 @@ static constexpr std::array<const char*, NUM_PARAMS> kNames = {
     "Dry","Sub Vol","F1 Vol","F2 Vol",
     "Clk Div","Mod PD","Mod PD A",
     "LFO Rt","LFO Wv",
-    "LFO Rst","LFO Asym","LFO PD","LFO PD A","LFO Shp",
+    "LFO Rat","LFO Asym","LFO PD","LFO PD A","LFO Shp",
+    "LFO2 Rat","LFO2 Wv","LFO2 Rst","LFO2 Asym","LFO2 PD","LFO2 PD A","LFO2 Shp",
     "Atk 1","Dec 1","Sus 1","Rel 1",
     "Atk 2","Dec 2","Sus 2","Rel 2",
     "M1 Dst","M1 Src","M1 Amt",
@@ -189,6 +199,7 @@ static constexpr std::array<const char*, 27> kSrcNames = {
     "C LFO","M LFO","Sub LFO",
     "Env 1","Env 2",
     "LFO","LFO Clk",
+    "LFO2","LFO2 Clk",
 };
 
 // ─── Fast Math ───────────────────────────────────────────────────────────────
@@ -830,6 +841,8 @@ struct ModCtx {
     float cLfo, mLfo, subLfo;
     float modEnv1, modEnv2;
     float lfoOut, lfoClk;
+    float lfoOut, lfoClk;
+    float lfo2Out, lfo2Clk;
 };
 
 inline float getModSource(int id, const ModCtx& ctx) {
@@ -861,6 +874,8 @@ inline float getModSource(int id, const ModCtx& ctx) {
         case 24: return ctx.modEnv2;
         case 25: return ctx.lfoOut;
         case 26: return ctx.lfoClk;
+        case 27: return ctx.lfo2Out;
+        case 28: return ctx.lfo2Clk;
         default: return 0.0f;
     }
 }
@@ -911,6 +926,7 @@ void noteOn(float n, float vel) {
     carrierPhase = 0.0f; modPhase = 0.0f; subPhase = 0.0f;
     slowPhase = 0.0f; sagState = 0.0f;
     lfoPhase = 0.0f;
+    lfo2Phase = 0.0f;
     cPrev = mPrev = 0.0f;
     reduxHold = 0.0f;
     subLp.reset(); noiseHp.reset(); noiseLp.reset(); f3a.reset(); f3b.reset(); f3c.reset(); f3eq.reset();
@@ -1028,6 +1044,29 @@ void noteOn(float n, float vel) {
             if (p[kLfoReset] > 0.5f) {
                 lfoOut = 0.0f;
                 lfoClk = 0.0f;
+            }   
+            // ── LFO2 ──
+            lfo2Phase += p[kLfo2Rate] * invSr;
+            if (lfo2Phase >= 1.0f) lfo2Phase -= 1.0f;
+
+            float lfo2Ph = lfo2Phase;
+            if (p[kLfo2PdAmt] > 0.001f)
+                lfo2Ph = pdWarpPhase(lfo2Ph, p[kLfo2PdAmt], p[kLfo2PdAsym], 0.0f);
+
+            float lfo2Out = lfoWave(lfo2Ph, p[kLfo2Wave]);
+            float lfo2Clk = lfoWave(lfo2Ph * clkDiv, p[kLfo2Wave]);
+
+            if (p[kLfo2Asym] != 0.0f) {
+                lfo2Out = lfo2Out * (1.0f + p[kLfo2Asym]) - p[kLfo2Asym];
+                lfo2Clk = lfo2Clk * (1.0f + p[kLfo2Asym]) - p[kLfo2Asym];
+            }
+            if (p[kLfo2ShpAmt] > 0.001f) {
+                lfo2Out = ShaperTanh(lfo2Out, p[kLfo2ShpAmt]);
+                lfo2Clk = ShaperTanh(lfo2Clk, p[kLfo2ShpAmt]);
+            }
+            if (p[kLfo2Reset] > 0.5f) {
+                lfo2Out = 0.0f;
+                lfo2Clk = 0.0f;
             }   
 
             // ── Freqs ──
@@ -1277,6 +1316,8 @@ ctx.f2HP = (p[kF2Slope] < 0.5f) ? (svfStage2.lastIn - svfStage2.lp[0].y)
                 ctx.modEnv2 = modEnv2.level;
                 ctx.lfoOut = lfoOut;
                 ctx.lfoClk = lfoClk;
+                ctx.lfo2Out = lfo2Out;    // ← new
+                ctx.lfo2Clk = lfo2Clk; 
                 prevCtx = ctx;   
             }
 
@@ -1297,6 +1338,8 @@ inline float getPdVal(int src, float mPrev, float clkDiv) {
         case 24: return modEnv2.level;
         case 25: return lfoWave(lfoPhase, p[kLfoWave]);
         case 26: return lfoWave(lfoPhase * clkDiv, p[kLfoWave]);
+        case 27: return lfoWave(lfo2Phase, p[kLfo2Wave]);
+        case 28: return lfoWave(lfo2Phase * clkDiv, p[kLfo2Wave]);   
         default: return 0.0f;
     }
 }   
@@ -1317,6 +1360,7 @@ inline float getPdVal(int src, float mPrev, float clkDiv) {
     float timePhase = 0.0f;
     float sagState = 0.0f;
     float lfoPhase = 0.0f;
+    float lfo2Phase = 0.0f; 
     float reduxHold = 0.0f;
 
     EnvState ampEnv;
