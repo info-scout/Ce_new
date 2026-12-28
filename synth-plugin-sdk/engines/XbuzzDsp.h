@@ -188,7 +188,7 @@ static constexpr std::array<const char*, NUM_PARAMS> kNames = {
 
 // ─── Mod Source Names ────────────────────────────────────────────────────────
 
-static constexpr std::array<const char*, 27> kSrcNames = {
+static constexpr std::array<const char*, 29> kSrcNames = {
     "None","Vel","Time","Note",
     "C Out","M Out","Xmod","C×M",
     "Sub","Drv Out",
@@ -841,8 +841,7 @@ struct ModCtx {
     float cLfo, mLfo, subLfo;
     float modEnv1, modEnv2;
     float lfoOut, lfoClk;
-    float lfoOut, lfoClk;
-    float lfo2Out, lfo2Clk;
+    float lfoOut, lfoClk, lfo2Out, lfo2Clk;
 };
 
 inline float getModSource(int id, const ModCtx& ctx) {
