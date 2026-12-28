@@ -840,7 +840,6 @@ struct ModCtx {
     float ampEnv, oscLfo;
     float cLfo, mLfo, subLfo;
     float modEnv1, modEnv2;
-    float lfoOut, lfoClk;
     float lfoOut, lfoClk, lfo2Out, lfo2Clk;
 };
 
